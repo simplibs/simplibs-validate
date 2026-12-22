@@ -1,8 +1,14 @@
-# 🧪 `assert_type_contract`
+# 🧪 `validate/testing/assert_type_contract`
 
 **Validated Type ↔ Rule Contract & `@validate_call` Integration Master Orchestrator**
 
 `assert_type_contract` is the master entry point for verifying custom or preset type aliases built with `validated_type()` (or `Annotated[type_, *rules]`). It decomposes the target type into its underlying `Rule` tree, hands the entire deterministic contract battery to `simplibs-rules`' `assert_rule_contract`, and optionally verifies that the type works seamlessly when wired directly into `@validate_call`.
+
+## A note on custom rules
+
+The contract battery comes from `simplibs-rules` (version 1.0.0 and later), and it requires every exception of a rule to carry the
+library marker `SimplibsRulesError`. A rule built from the atomic rules already does; a rule of your own that raises its own card must
+pass `exception=(SimplibsRulesError, ValueError)` (the marker first), or the contract reports it.
 
 ## 💡 Table of Contents
 > * [⚙️ Architectural Principles](#-architectural-principles)
@@ -14,7 +20,7 @@
 >   * [Phase 2: `@validate_call` Integration](#phase-2-validate_call-integration)
 > * [📖 Real-World Example](#-real-world-example)
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)
 
 ---
 
@@ -24,7 +30,7 @@
 * **Delegated Core Engine:** Decomposes `type_` using `build_typing_rule(type_)` and hands the entire validation contract (`is_valid`, `validate()`, `build_exception()`) straight to `simplibs-rules`' `assert_rule_contract` without reimplementing rule-level checks.
 * **Dual-Path Drift Prevention:** While `build_typing_rule` and `@validate_call` both process type annotations, they execute through separate internal paths. This orchestrator verifies both to ensure no wiring bugs exist between typing decomposition and runtime parameter decoration.
 
-[▲ Back to Top](#-assert_type_contract)
+[▲ Back to Top](#-validatetestingassert_type_contract)
 
 ---
 
@@ -41,12 +47,12 @@
 
 ```python
 from typing import Annotated
-from simplibs.rules.predicates import GreaterThan
+from simplibs.rules import greater_than
 from simplibs.validate.testing import assert_type_contract
 from simplibs.validate.tools import validated_type
 
 # 1. Standard annotated type contract check
-PositiveInt = validated_type(int, GreaterThan(0))
+PositiveInt = validated_type(int, greater_than(0))
 
 assert_type_contract(
     subtests,
@@ -68,7 +74,7 @@ assert_type_contract(
 
 ```
 
-[▲ Back to Top](#-assert_type_contract)
+[▲ Back to Top](#-validatetestingassert_type_contract)
 
 ---
 
@@ -117,7 +123,7 @@ def assert_type_contract(
 
 ```
 
-[▲ Back to Top](#-assert_type_contract)
+[▲ Back to Top](#-validatetestingassert_type_contract)
 
 ---
 
@@ -166,7 +172,7 @@ if check_validate_call:
 
 ```
 
-[▲ Back to Top](#-assert_type_contract)
+[▲ Back to Top](#-validatetestingassert_type_contract)
 
 ---
 
@@ -176,11 +182,11 @@ if check_validate_call:
 """Tests for a custom PositiveInt type contract."""
 
 import pytest
-from simplibs.rules.predicates import GreaterThan
+from simplibs.rules import greater_than
 from simplibs.validate.testing import assert_type_contract
 from simplibs.validate.tools import validated_type
 
-PositiveInt = validated_type(int, GreaterThan(0))
+PositiveInt = validated_type(int, greater_than(0))
 
 def test_positive_int_contract(subtests):
     """Verify that PositiveInt satisfies both Rule and @validate_call contracts."""
@@ -195,9 +201,9 @@ def test_positive_int_contract(subtests):
 
 ```
 
-[▲ Back to Top](#-assert_type_contract)
+[▲ Back to Top](#-validatetestingassert_type_contract)
 
 ---
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)
 

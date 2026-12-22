@@ -1,14 +1,16 @@
+from typing import Any
 import pytest
+# Test tools
 from simplibs.exception.testing import assert_exception_function
+# Tested function and exception
 from simplibs.exception import ParamError
+from simplibs.validate.exceptions import SimplibsValidateError
 from simplibs.validate.decorators.log_this._validations import raise_invalid_max_items
 
 
 @pytest.mark.parametrize("max_items", [0, -5, True, "10", 2.5])
-def test_raise_invalid_max_items_contract(subtests, max_items) -> None:
-    """Verify raise_invalid_max_items produces a well-formed ParamError card."""
-
-    assert_exception_function(
+def test_raise_invalid_max_items_contract(subtests: Any, max_items: Any) -> None:
+    exc = assert_exception_function(
         subtests,
         raise_invalid_max_items,
         invalid_params=(max_items,),
@@ -25,5 +27,8 @@ def test_raise_invalid_max_items_contract(subtests, max_items) -> None:
             "Pass a positive integer, e.g. max_items=10.",
             "Pass max_items=None to log arguments and results in full.",
         ),
+        exception=(SimplibsValidateError, ValueError),
         verbose=False,
     )
+
+    assert isinstance(exc, ValueError)

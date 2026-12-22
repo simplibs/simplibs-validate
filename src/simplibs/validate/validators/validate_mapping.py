@@ -19,7 +19,10 @@ def validate_mapping(
     return_bool: bool = False,
     return_value: bool = False,
 ) -> Any:
-    """Validate a value as a dict against the given optional constraints.
+    """Validate a value as a mapping against the given optional constraints.
+
+    Any `collections.abc.Mapping` is accepted (a `dict`, a read-only
+    `MappingProxyType`, `os.environ`, ...), not only a `dict`.
 
     Thin convenience wrapper: composes mapping_rule(...) and immediately
     validates `value` against it via Rule.validate(). For repeated
@@ -29,11 +32,11 @@ def validate_mapping(
 
     Args:
         value: The tested value.
-        min_length: Minimum allowed number of entries. Ignored if `length` is also given.
-        max_length: Maximum allowed number of entries. Ignored if `length` is also given.
-        length: Exact required number of entries. Conflicts with min_length/max_length.
+        min_length: Minimum allowed number of entries. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed number of entries. Conflicts with `length` (raises ParamError).
+        length: Exact required number of entries. Conflicts with min_length/max_length (raises ParamError).
         has_key: If given, the value must contain this single key. Uses
-            the UNSET sentinel, since None is itself a valid dict key.
+            the UNSET sentinel, since None is itself a valid key.
         has_keys: If given, the value must contain all of these keys.
         value_name: The name of the validated variable/parameter for
             diagnostic reports.
@@ -69,6 +72,12 @@ def validate_mapping(
 _DESIGN_NOTES = """
 # validate_mapping — Top of the Mapping Validation Path
 
+## Purpose
+The standalone entry point for one-off mapping validation: the last step of the
+`mapping_rule` / `validate_mapping` chain, with the same completeness of interface as calling
+`.validate()` on a hand-built Rule directly.
+
+## Shared Rationale
 See `validate_str.py`'s design notes for the shared rationale. Note
 that `has_key` keeps the `UNSET` sentinel here too, for the same reason
 documented in `mapping_rule.py`.

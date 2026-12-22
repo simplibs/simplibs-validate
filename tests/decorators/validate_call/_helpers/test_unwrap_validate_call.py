@@ -12,13 +12,10 @@ def base_function() -> str:
 
 
 def test_unwrap_validate_call_no_wrapper() -> None:
-    """Verify that an unwrapped function is returned as-is."""
     assert unwrap_validate_call(base_function) is base_function
 
 
 def test_unwrap_validate_call_single_layer() -> None:
-    """Verify peeling off a single validate_call layer via __wrapped__."""
-
     def wrapper():
         pass
 
@@ -29,8 +26,6 @@ def test_unwrap_validate_call_single_layer() -> None:
 
 
 def test_unwrap_validate_call_multiple_layers() -> None:
-    """Verify peeling off multiple nested validate_call layers."""
-
     def inner_wrapper():
         pass
 
@@ -47,8 +42,6 @@ def test_unwrap_validate_call_multiple_layers() -> None:
 
 
 def test_unwrap_validate_call_stops_at_foreign_wrapper() -> None:
-    """Verify unwrapping stops when encountering a wrapper without the marker."""
-
     def standard_decorator():
         pass
 
@@ -66,8 +59,6 @@ def test_unwrap_validate_call_stops_at_foreign_wrapper() -> None:
 
 
 def test_unwrap_validate_call_fallback_to_func() -> None:
-    """Verify fallback to __func__ if __wrapped__ is not present."""
-
     def method_wrapper():
         pass
 
@@ -78,8 +69,6 @@ def test_unwrap_validate_call_fallback_to_func() -> None:
 
 
 def test_unwrap_validate_call_missing_both_attributes_safely_breaks() -> None:
-    """Verify loop terminates safely if marker is True but structural attributes are missing."""
-
     def broken_wrapper():
         pass
 
@@ -88,3 +77,53 @@ def test_unwrap_validate_call_missing_both_attributes_safely_breaks() -> None:
 
     # Očekáváme bezpečné přerušení cyklu a vrácení samotného (nekompletního) wrapperu
     assert unwrap_validate_call(broken_wrapper) is broken_wrapper
+
+
+def test_unwrap_validate_call_self_referencing_marker() -> None:
+    def wrapper():
+        pass
+
+    wrapper._is_validate_call_wrapper = wrapper
+    wrapper.__wrapped__ = base_function
+
+    assert unwrap_validate_call(wrapper) is base_function
+
+
+def test_unwrap_validate_call_keeps_a_copied_marker() -> None:
+    import functools
+
+    def real_layer():
+        pass
+
+    real_layer._is_validate_call_wrapper = real_layer
+    real_layer.__wrapped__ = base_function
+
+    @functools.wraps(real_layer)
+    def foreign():
+        pass
+
+    # wraps copied the marker, which still points at the inner layer
+    assert foreign._is_validate_call_wrapper is real_layer
+    assert unwrap_validate_call(foreign) is foreign
+
+
+def test_unwrap_validate_call_peels_own_layers_below_a_foreign_one() -> None:
+    import functools
+
+    def real_layer():
+        pass
+
+    real_layer._is_validate_call_wrapper = real_layer
+    real_layer.__wrapped__ = base_function
+
+    @functools.wraps(real_layer)
+    def foreign():
+        pass
+
+    def outer():
+        pass
+
+    outer._is_validate_call_wrapper = outer
+    outer.__wrapped__ = foreign
+
+    assert unwrap_validate_call(outer) is foreign

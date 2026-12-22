@@ -32,8 +32,11 @@ def log_success(
         repr_func: Turns the result into its logged text. Defaults to plain
             `repr`; log_this passes a bounded one so a huge result stays short.
     """
+
+    # 1. How long the call took
     elapsed = time.perf_counter() - started
 
+    # 2. The record — with the result, or without it when `log_result` is off
     if log_result:
         logger.log(
             level, "%s(%s) returned %s in %.4fs",

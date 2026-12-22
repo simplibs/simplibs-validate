@@ -26,7 +26,6 @@ class _CountingRepr:
 # ============================================================================
 
 def test_none_returns_plain_repr() -> None:
-    """Verify None disables shortening entirely."""
     repr_func = build_repr_func(None)
     big = list(range(1000))
 
@@ -35,7 +34,6 @@ def test_none_returns_plain_repr() -> None:
 
 
 def test_none_survives_broken_repr() -> None:
-    """Verify a failing __repr__ never breaks the logged call."""
     repr_func = build_repr_func(None)
 
     assert repr_func(_BrokenRepr()) == "<_BrokenRepr (repr failed)>"
@@ -47,7 +45,6 @@ def test_none_survives_broken_repr() -> None:
 
 @pytest.mark.parametrize("invalid", [0, -1, True, False, "3", 2.5])
 def test_invalid_max_items_raises(invalid: object) -> None:
-    """Verify anything except None or a positive int is rejected immediately."""
     with pytest.raises(ParamError):
         build_repr_func(invalid)  # type: ignore[arg-type]
 
@@ -57,7 +54,6 @@ def test_invalid_max_items_raises(invalid: object) -> None:
 # ============================================================================
 
 def test_container_within_limit_is_untouched() -> None:
-    """Verify a container that fits is rendered exactly like repr."""
     repr_func = build_repr_func(10)
 
     assert repr_func([1, 2, 3]) == "[1, 2, 3]"
@@ -65,32 +61,26 @@ def test_container_within_limit_is_untouched() -> None:
 
 
 def test_list_over_limit_is_shortened_with_total() -> None:
-    """Verify a long list shows max_items items plus the total count."""
     assert build_repr_func(3)(list(range(10))) == "[0, 1, 2, ...] (10 items)"
 
 
 def test_minimal_limit() -> None:
-    """Verify max_items=1 still works."""
     assert build_repr_func(1)([1, 2]) == "[1, ...] (2 items)"
 
 
 def test_tuple_over_limit() -> None:
-    """Verify tuples are shortened like lists."""
     assert build_repr_func(2)((1, 2, 3)) == "(1, 2, ...) (3 items)"
 
 
 def test_deque_over_limit() -> None:
-    """Verify deques are shortened."""
     assert build_repr_func(2)(deque([1, 2, 3])) == "deque([1, 2, ...]) (3 items)"
 
 
 def test_dict_over_limit_keeps_insertion_order() -> None:
-    """Verify a long dict shows its first max_items entries plus the total."""
     assert build_repr_func(2)({i: i for i in range(5)}) == "{0: 0, 1: 1, ...} (5 items)"
 
 
 def test_set_over_limit() -> None:
-    """Verify a long set is shortened and reports its total."""
     result = build_repr_func(3)(set(range(100)))
 
     assert result.startswith("{")
@@ -99,7 +89,6 @@ def test_set_over_limit() -> None:
 
 
 def test_frozenset_over_limit() -> None:
-    """Verify a long frozenset is shortened and reports its total."""
     result = build_repr_func(3)(frozenset(range(100)))
 
     assert result.startswith("frozenset({")
@@ -107,14 +96,12 @@ def test_frozenset_over_limit() -> None:
 
 
 def test_nested_containers_are_limited_too() -> None:
-    """Verify the limit applies at every nesting level."""
     result = build_repr_func(2)([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
 
     assert result == "[[1, 2, ...] (3 items), [4, 5, ...] (3 items), ...] (3 items)"
 
 
 def test_only_needed_items_are_rendered() -> None:
-    """Verify the full text is never built — items beyond the limit are not repr'd."""
     _CountingRepr.calls = 0
 
     build_repr_func(3)([_CountingRepr() for _ in range(1000)])
@@ -127,7 +114,6 @@ def test_only_needed_items_are_rendered() -> None:
 # ============================================================================
 
 def test_short_values_are_untouched() -> None:
-    """Verify ordinary strings and paths are never cut."""
     repr_func = build_repr_func(10)
     path = PurePosixPath("/home/me/project/src/pkg/module.py")
 
@@ -136,7 +122,6 @@ def test_short_values_are_untouched() -> None:
 
 
 def test_long_string_is_cut() -> None:
-    """Verify a huge string is shortened."""
     result = build_repr_func(10)("x" * 5000)
 
     assert len(result) < 300
@@ -144,7 +129,6 @@ def test_long_string_is_cut() -> None:
 
 
 def test_huge_object_repr_is_cut() -> None:
-    """Verify an object with a huge repr is shortened."""
     class Huge:
         def __repr__(self) -> str:
             return "H" * 5000
@@ -156,7 +140,6 @@ def test_huge_object_repr_is_cut() -> None:
 
 
 def test_container_subclass_falls_back_to_character_limit() -> None:
-    """Verify a list subclass is not item-limited but is still bounded in length."""
     class MyList(list):
         pass
 
@@ -166,7 +149,6 @@ def test_container_subclass_falls_back_to_character_limit() -> None:
 
 
 def test_broken_repr_inside_limited_repr() -> None:
-    """Verify a failing __repr__ cannot break the limited repr either."""
     result = build_repr_func(10)(_BrokenRepr())
 
     assert result.startswith("<_BrokenRepr instance")
@@ -177,9 +159,69 @@ def test_broken_repr_inside_limited_repr() -> None:
 # ============================================================================
 
 def test_repr_func_is_stateless() -> None:
-    """Verify repeated calls give identical results."""
     repr_func = build_repr_func(3)
     data = list(range(10))
 
     assert repr_func(data) == repr_func(data)
     assert repr_func([1]) == "[1]"
+
+
+# ============================================================================
+# Dicts keep insertion order
+# ============================================================================
+
+def test_dict_keeps_insertion_order() -> None:
+    repr_func = build_repr_func(10)
+
+    assert repr_func({"z": 1, "a": 2, "m": 3}) == "{'z': 1, 'a': 2, 'm': 3}"
+
+
+def test_dict_with_mixed_key_types_keeps_insertion_order() -> None:
+    repr_func = build_repr_func(10)
+
+    assert repr_func({"b": 1, 2: "x", "a": 3}) == "{'b': 1, 2: 'x', 'a': 3}"
+
+
+def test_dict_cut_keeps_the_first_inserted_items_and_states_the_total() -> None:
+    repr_func = build_repr_func(3)
+    big = {key: index for index, key in enumerate("zyxwvu")}
+
+    assert repr_func(big) == "{'z': 0, 'y': 1, 'x': 2, ...} (6 items)"
+
+
+def test_nested_dict_keeps_insertion_order_too() -> None:
+    repr_func = build_repr_func(10)
+
+    assert repr_func({"b": {"y": 1, "x": 2}, "a": 0}) == "{'b': {'y': 1, 'x': 2}, 'a': 0}"
+
+
+def test_empty_dict_and_depth_limit() -> None:
+    repr_func = build_repr_func(10)
+
+    assert repr_func({}) == "{}"
+
+    import reprlib
+
+    deep: dict = {}
+    for _ in range(9):
+        deep = {"k": deep or 1}
+    stdlib = reprlib.Repr()
+
+    assert "{...}" in repr_func(deep)
+    assert repr_func(deep) == stdlib.repr(deep)
+
+
+def test_dict_output_matches_reprlib_when_keys_are_already_sorted() -> None:
+    import reprlib
+
+    stdlib = reprlib.Repr()
+    stdlib.maxdict = 10
+    sample = {"a": 1, "b": [1, 2, 3], "c": {"x": None}}
+
+    assert build_repr_func(10)(sample) == stdlib.repr(sample)
+
+
+def test_set_is_still_sorted() -> None:
+    repr_func = build_repr_func(10)
+
+    assert repr_func({3, 1, 2}) == "{1, 2, 3}"

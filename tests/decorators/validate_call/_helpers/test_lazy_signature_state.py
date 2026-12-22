@@ -30,7 +30,6 @@ class _Recorder:
 # ============================================================================
 
 def test_lazy_signature_state_builds_immediately_when_resolvable() -> None:
-    """Verify state is built at creation time when every annotation resolves."""
     build = _Recorder()
     lazy_signature_state(plain, build)
 
@@ -38,7 +37,6 @@ def test_lazy_signature_state_builds_immediately_when_resolvable() -> None:
 
 
 def test_lazy_signature_state_passes_the_resolved_signature() -> None:
-    """Verify build receives annotations that are already real objects."""
     build = _Recorder()
     lazy_signature_state(plain, build)
 
@@ -46,7 +44,6 @@ def test_lazy_signature_state_passes_the_resolved_signature() -> None:
 
 
 def test_lazy_signature_state_getter_returns_cached_object() -> None:
-    """Verify every getter call returns the same state without building again."""
     build = _Recorder()
     get = lazy_signature_state(plain, build)
 
@@ -55,7 +52,6 @@ def test_lazy_signature_state_getter_returns_cached_object() -> None:
 
 
 def test_lazy_signature_state_build_error_propagates_at_creation() -> None:
-    """Verify an error from build surfaces immediately when the signature is resolvable."""
     def failing(signature):
         raise ParamError(error_name="BUILD_FAILED")
 
@@ -70,7 +66,6 @@ def test_lazy_signature_state_build_error_propagates_at_creation() -> None:
 # ============================================================================
 
 def test_lazy_signature_state_postpones_when_name_is_missing() -> None:
-    """Verify nothing is built while a referenced name does not exist."""
     build = _Recorder()
     lazy_signature_state(late, build)
 
@@ -78,7 +73,6 @@ def test_lazy_signature_state_postpones_when_name_is_missing() -> None:
 
 
 def test_lazy_signature_state_builds_on_first_call_once_name_exists() -> None:
-    """Verify the state is built on first use and then cached."""
     build = _Recorder()
     get = lazy_signature_state(late, build)
 
@@ -95,7 +89,6 @@ def test_lazy_signature_state_builds_on_first_call_once_name_exists() -> None:
 
 
 def test_lazy_signature_state_still_missing_on_first_call_raises() -> None:
-    """Verify a name that never appears is reported as ParamError at the first use."""
     get = lazy_signature_state(never, _Recorder())
 
     with pytest.raises(ParamError) as exc_info:
@@ -105,7 +98,6 @@ def test_lazy_signature_state_still_missing_on_first_call_raises() -> None:
 
 
 def test_lazy_signature_state_recovers_after_a_failed_first_call() -> None:
-    """Verify a failed first call is not cached: the name may appear later."""
     build = _Recorder()
     get = lazy_signature_state(late, build)
 
@@ -120,7 +112,6 @@ def test_lazy_signature_state_recovers_after_a_failed_first_call() -> None:
 
 
 def test_lazy_signature_state_build_error_is_raised_on_first_call_when_postponed() -> None:
-    """Verify configuration errors of a postponed function appear on first use."""
     def failing(signature):
         raise ParamError(error_name="BUILD_FAILED")
 

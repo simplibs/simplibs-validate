@@ -12,14 +12,12 @@ class CallableObject:
 
 
 def test_get_context_info_standard_function() -> None:
-    """Verify metadata extraction for standard functions."""
     info = get_context_info(sample_function)
     assert info["name"] == sample_function.__qualname__
     assert info["module"] == sample_function.__module__
 
 
 def test_get_context_info_lambda() -> None:
-    """Verify metadata extraction for lambda functions."""
     lambda_fn = lambda x: x
     info = get_context_info(lambda_fn)
     assert "<lambda>" in info["name"]
@@ -27,7 +25,6 @@ def test_get_context_info_lambda() -> None:
 
 
 def test_get_context_info_callable_object_without_attributes() -> None:
-    """Verify fallback name 'callable' when callable object lacks __qualname__ and __name__."""
     obj = CallableObject()
     info = get_context_info(obj)
     assert info["name"] == "callable"
@@ -35,7 +32,6 @@ def test_get_context_info_callable_object_without_attributes() -> None:
 
 
 def test_get_context_info_missing_module() -> None:
-    """Verify module returns None when __module__ is missing."""
     func = lambda: None
     object.__setattr__(func, "__module__", None)
 

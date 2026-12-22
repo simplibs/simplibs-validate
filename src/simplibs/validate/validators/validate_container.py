@@ -1,5 +1,6 @@
 from typing import Any, Callable, Collection
 from simplibs.rules import Rule
+from simplibs.sentinels import UNSET, UnsetType
 # Inners
 from .rules.container_rule import container_rule
 
@@ -12,7 +13,7 @@ def validate_container(
     max_length: int | None = None,
     length: int | None = None,
     unique: bool = False,
-    has_item: Any | None = None,
+    has_item: Any | UnsetType = UNSET,
     subset_of: Collection[Any] | None = None,
     superset_of: Collection[Any] | None = None,
     for_each: Rule | Callable[[Any], bool] | None = None,
@@ -32,11 +33,12 @@ def validate_container(
 
     Args:
         value: The tested value.
-        min_length: Minimum allowed number of items. Ignored if `length` is also given.
-        max_length: Maximum allowed number of items. Ignored if `length` is also given.
-        length: Exact required number of items. Conflicts with min_length/max_length.
+        min_length: Minimum allowed number of items. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed number of items. Conflicts with `length` (raises ParamError).
+        length: Exact required number of items. Conflicts with min_length/max_length (raises ParamError).
         unique: If True, every item in the container must be unique.
-        has_item: If given, the value must contain this single item.
+        has_item: If given, the value must contain this single item. Uses
+            the UNSET sentinel, since None is itself a valid item.
         subset_of: If given, every item in the value must appear in this
             reference collection.
         superset_of: If given, every item in this reference collection
@@ -80,7 +82,15 @@ def validate_container(
 _DESIGN_NOTES = """
 # validate_container — Top of the Container Validation Path
 
+## Purpose
+The standalone entry point for one-off container validation: the last step of the
+`container_rule` / `validate_container` chain, with the same completeness of interface as calling
+`.validate()` on a hand-built Rule directly.
+
+## Shared Rationale
 See `validate_str.py`'s design notes for the shared rationale (direct
 `.validate()` delegation instead of the `validate()` function, full
-parameter surface documented at this outermost layer).
+parameter surface documented at this outermost layer). Note that
+`has_item` keeps the `UNSET` sentinel here too, for the same reason
+documented in `container_rule.py`.
 """

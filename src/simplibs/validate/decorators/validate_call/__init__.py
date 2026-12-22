@@ -1,17 +1,31 @@
 from .validate_call import validate_call
-from ._helpers import compile_parameter_rules, lazy_signature_state
+from ._helpers import (
+    compile_parameter_rules,
+    lazy_signature_state,
+    verify_decorator_options,
+)
 
 
 _DESIGN_NOTES = """
-# Validate Call Tool Sub-Package
+# Validate Call Sub-Package
 
 ## Purpose
 Provides the `@validate_call` decorator for annotation-driven runtime argument
-and return value validation for both synchronous and asynchronous functions.
+and return value validation of synchronous and asynchronous functions.
 
 ## Internal Components Registry
 
-| Component       | Type      | Description                                                                     |
-| :-------------- | :-------- | :------------------------------------------------------------------------------ |
-| `validate_call` | Decorator | Decorates functions to validate inputs and outputs against type annotations.    |
+| Component                  | Type      | Description                                                                         |
+| :------------------------- | :-------- | :---------------------------------------------------------------------------------- |
+| `validate_call`            | Decorator | Decorates functions to validate inputs and outputs against type annotations.        |
+| `compile_parameter_rules`  | Function  | Re-exported for `validate_dataclass`, which compiles its fields the same way.        |
+| `lazy_signature_state`     | Function  | Re-exported for `validate_dataclass`: resolves annotations once, on first need.      |
+| `verify_decorator_options` | Function  | Re-exported for `validate_dataclass`: checks `check` and `overrides`.                |
+| `_constants`               | Folder    | Constants shared by the helpers (the bypass parameter name); not exported.           |
+| `_helpers`                 | Folder    | Signature, annotation and rule helpers of the decorator; not exported.               |
+| `_validations`             | Folder    | Error raisers of the decorator; not exported.                                        |
+
+## Layering & Design
+The three re-exports exist because a folder with a leading underscore may not be
+imported from outside its owner, and `validate_dataclass` needs these helpers.
 """

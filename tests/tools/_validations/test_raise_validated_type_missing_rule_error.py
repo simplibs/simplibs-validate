@@ -1,6 +1,8 @@
+from typing import Any
 import pytest
 
 from simplibs.exception import ParamError
+from simplibs.validate.exceptions import SimplibsValidateError
 from simplibs.exception.testing import assert_exception_function
 from simplibs.validate.tools._validations import (
     raise_validated_type_missing_rule_error,
@@ -17,14 +19,12 @@ from simplibs.validate.tools._validations import (
     ],
 )
 def test_raise_validated_type_missing_rule_error_contract(
-    subtests,
-    type_,
+    subtests: Any,
+    type_: Any,
 ) -> None:
-    """Verify that raise_validated_type_missing_rule_error raises ParamError
-    wrapping ValueError when validated_type() is called without rules."""
     type_name = getattr(type_, "__name__", repr(type_))
 
-    assert_exception_function(
+    exc = assert_exception_function(
         subtests,
         raise_validated_type_missing_rule_error,
         invalid_params=(type_,),
@@ -41,6 +41,8 @@ def test_raise_validated_type_missing_rule_error_contract(
             f"Pass at least one rule, e.g. validated_type({type_name}, greater_than(0)).",
             f"If no constraint is needed, use '{type_name}' directly as the annotation.",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
         verbose=False,
     )
+
+    assert isinstance(exc, ValueError)

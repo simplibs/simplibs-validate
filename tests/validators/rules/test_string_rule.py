@@ -1,11 +1,9 @@
-"""Tests for the string_rule composition factory."""
-
+from typing import Any
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import string_rule
 
 
-def test_string_rule_default_contract(subtests):
-    """Verify default string_rule (acts purely as is_string check)."""
+def test_string_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(),
@@ -17,8 +15,7 @@ def test_string_rule_default_contract(subtests):
     )
 
 
-def test_string_rule_combined_constraints(subtests):
-    """Verify string_rule with string-specific matching, regex, and blankness."""
+def test_string_rule_combined_constraints(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(
@@ -43,8 +40,7 @@ def test_string_rule_combined_constraints(subtests):
     )
 
 
-def test_string_rule_is_blank_tristate(subtests):
-    """Verify tri-state behavior of is_blank parameter."""
+def test_string_rule_is_blank_tristate(subtests: Any) -> None:
     # Must be blank
     assert_rule_contract(
         subtests,
@@ -66,8 +62,7 @@ def test_string_rule_is_blank_tristate(subtests):
     )
 
 
-def test_string_rule_invalid_init_parameters(subtests):
-    """Verify that conflicting length parameters raise ParamError."""
+def test_string_rule_invalid_init_parameters(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(),
@@ -81,8 +76,7 @@ def test_string_rule_invalid_init_parameters(subtests):
     )
 
 
-def test_string_rule_exact_length(subtests):
-    """Verify length alone requires exactly that many characters."""
+def test_string_rule_exact_length(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(length=3),
@@ -93,8 +87,7 @@ def test_string_rule_exact_length(subtests):
     )
 
 
-def test_string_rule_is_substring_of(subtests):
-    """Verify is_substring_of requires the value to occur inside the given string."""
+def test_string_rule_is_substring_of(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(is_substring_of="hello world"),
@@ -105,8 +98,7 @@ def test_string_rule_is_substring_of(subtests):
     )
 
 
-def test_string_rule_equals(subtests):
-    """Verify equals is an exact, case-sensitive match."""
+def test_string_rule_equals(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(equals="abc"),
@@ -117,8 +109,7 @@ def test_string_rule_equals(subtests):
     )
 
 
-def test_string_rule_not_equals(subtests):
-    """Verify not_equals rejects only the exact string."""
+def test_string_rule_not_equals(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(not_equals="abc"),
@@ -129,8 +120,7 @@ def test_string_rule_not_equals(subtests):
     )
 
 
-def test_string_rule_is_in(subtests):
-    """Verify is_in accepts only the listed strings."""
+def test_string_rule_is_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(is_in={"a", "b"}),
@@ -141,8 +131,7 @@ def test_string_rule_is_in(subtests):
     )
 
 
-def test_string_rule_not_in(subtests):
-    """Verify not_in rejects the listed strings."""
+def test_string_rule_not_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=string_rule(not_in={"a", "b"}),

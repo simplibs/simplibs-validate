@@ -1,4 +1,5 @@
 from typing import Any, Callable, Collection
+from simplibs.sentinels import UNSET, UnsetType
 from simplibs.rules import (
     Rule,
     AllOf,
@@ -18,7 +19,7 @@ def container_rule(
     max_length: int | None = None,
     length: int | None = None,
     unique: bool = False,
-    has_item: Any | None = None,
+    has_item: Any | UnsetType = UNSET,
     subset_of: Collection[Any] | None = None,
     superset_of: Collection[Any] | None = None,
     for_each: Rule | Callable[[Any], bool] | None = None,
@@ -26,13 +27,15 @@ def container_rule(
     """Compose a Rule validating a container against the given optional constraints.
 
     Args:
-        min_length: Minimum allowed number of items. Ignored if `length` is also given.
-        max_length: Maximum allowed number of items. Ignored if `length` is also given.
+        min_length: Minimum allowed number of items. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed number of items. Conflicts with `length` (raises ParamError).
         length: Exact required number of items. Conflicts with
             min_length/max_length (raises ParamError — validated by
             HasLength itself).
         unique: If True, every item in the container must be unique (AllUnique).
         has_item: If given, the value must contain this single item (HasItem).
+            Uses the UNSET sentinel rather than None, since None is itself
+            a valid item (`has_item=None` requires the container to hold `None`).
         subset_of: If given, every item in the value must appear in this
             reference collection (IsSubsetOf).
         superset_of: If given, every item in this reference collection
@@ -58,7 +61,7 @@ def container_rule(
         parts.append(_all_unique)
 
     # 4. Single-item membership
-    if has_item is not None:
+    if has_item is not UNSET:
         parts.append(_has_item(has_item))
 
     # 5. Subset
@@ -88,7 +91,8 @@ _DESIGN_NOTES = """
 Layer-3 composition over `IsContainer` (layer 1) / `is_container` (layer 2).
 See `string_rule.py`'s design notes for the shared pattern (private
 shortcut aliases, `None` as the unconstrained sentinel, the zero-overhead
-empty case). This file only documents what is specific to containers.
+empty case). This file only documents what is specific to containers —
+among them `has_item`, the one parameter that cannot use `None` (section 5).
 
 ---
 
@@ -134,7 +138,25 @@ uniqueness constraint"), so there is no ambiguity to guard against with
 ## 4. Deliberately Out of Scope
 
 * **Mapping-specific checks** (`has_key`, `has_keys`) — see `mapping_rule.py`,
-  which layers on top of `IsInstance(dict)` instead of `IsContainer`.
+  which layers on top of `IsInstance(Mapping)` instead of `IsContainer`.
 * **Ordering constraints** (e.g. "must be sorted") — no layer-1 rule for
   this exists yet.
+
+---
+
+## 5. `has_item` Needs `UNSET`, Not `None`
+
+`None` is a perfectly good item of a container (`[1, None]`), so
+`container_rule(has_item=None)` — "the value must contain `None`" — has to be
+distinguishable from "no item constraint given". With `None` as the "not given"
+default the request was silently dropped and every container passed. `has_item` now
+defaults to the `UNSET` sentinel, exactly like `mapping_rule`'s `has_key` (see its
+design notes, section 2), and `None` means what it says.
+
+`has_item` and `has_key` are the only two parameters in the composed-rule modules
+that need this: every other one constrains something `None` can never be (a
+length, a prefix, a threshold, a collection of references).
+
+* **Behaviour change.** Code that passed `has_item=None` to mean "no constraint"
+  now gets a real constraint. Leave the argument out instead.
 """

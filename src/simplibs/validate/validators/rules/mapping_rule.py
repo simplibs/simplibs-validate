@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Any
 from simplibs.sentinels import UNSET, UnsetType
 from simplibs.rules import (
@@ -18,28 +19,31 @@ def mapping_rule(
     has_key: Any | UnsetType = UNSET,
     has_keys: tuple[Any, ...] | None = None,
 ) -> Rule:
-    """Compose a Rule validating a dict against the given optional constraints.
+    """Compose a Rule validating a mapping against the given optional constraints.
+
+    Any `collections.abc.Mapping` is accepted — a `dict` (and its subclasses), but also
+    a read-only `MappingProxyType`, `ChainMap`, `UserDict`, `os.environ` or a custom mapping.
 
     Args:
-        min_length: Minimum allowed number of entries. Ignored if `length` is also given.
-        max_length: Maximum allowed number of entries. Ignored if `length` is also given.
+        min_length: Minimum allowed number of entries. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed number of entries. Conflicts with `length` (raises ParamError).
         length: Exact required number of entries. Conflicts with
             min_length/max_length (raises ParamError).
         has_key: If given, the value must contain this single key (HasKey).
             Uses the UNSET sentinel rather than None, since None is itself
-            a valid dict key and must remain distinguishable from "no
+            a valid key and must remain distinguishable from "no
             constraint given".
         has_keys: If given, the value must contain all of these keys
             (HasKeys). Given as a tuple even for a single key, e.g.
             `has_keys=("id",)`.
 
     Returns:
-        A single Rule instance — `IsInstance(dict)` itself if no
+        A single Rule instance — `IsInstance(Mapping)` itself if no
         constraint is given, otherwise an AllOf combining the type check
         with every given constraint.
     """
     # 1. Base type check
-    parts: list[Rule] = [_is_instance(dict)]
+    parts: list[Rule] = [_is_instance(Mapping)]
 
     # 2. Length — passed through as-is; HasLength validates the
     #    length vs. min_length/max_length conflict itself
@@ -63,10 +67,10 @@ def mapping_rule(
 
 
 _DESIGN_NOTES = """
-# mapping_rule — Composed Dict Validation Rule
+# mapping_rule — Composed Mapping Validation Rule
 
 ## Purpose
-Layer-3 composition specifically for `dict` values — the key-membership
+Layer-3 composition specifically for mapping values — the key-membership
 counterpart to `container_rule.py`, which intentionally leaves
 `has_key`/`has_keys` out (see its design notes, section 3). See
 `string_rule.py`'s design notes for the shared pattern this module
@@ -74,16 +78,24 @@ follows.
 
 ---
 
-## 1. Base Check Is `IsInstance(dict)`, Not `IsContainer`
+## 1. Base Check Is `IsInstance(Mapping)`, Not `IsContainer` and Not `dict`
 
 `IsContainer` accepts any non-string collection. That is too broad a base
 for a rule whose purpose is key-membership checks, which only make sense
-for mapping types. `is_instance(dict)` narrows the base check to exactly
-what this module's constraints assume, at the cost of not covering other
-mapping-like types (`OrderedDict`, custom `Mapping` implementations) that
-are not literal `dict` subclasses. If broader `Mapping`-protocol support
-is needed later, swap the base check for an `IsInstance` against
-`collections.abc.Mapping` — no other change here would be required.
+for mapping types. `is_instance(collections.abc.Mapping)` narrows the base check
+to exactly what this module's constraints assume: `len()` and `key in value`.
+
+An earlier version used `is_instance(dict)`. The rule is called *mapping*, yet it
+rejected every mapping that is not a `dict` subclass — `MappingProxyType` (the
+read-only view returned by `cls.__dict__`), `ChainMap`, `UserDict`, `os.environ`
+(a `MutableMapping`, not a `dict`) and any custom `Mapping`. The name and the
+behavior now agree. Everything the old check accepted is still accepted
+(`dict`, `OrderedDict`, `defaultdict` are all Mappings), so the change only widens.
+
+* **What the caller gets.** The validated value is a `Mapping`, not necessarily a
+  `dict`: it has no `.update()` or `.setdefault()` guarantee. Code that needs a real
+  `dict` adds `is_instance(dict)` itself.
+* **`str` and `bytes`** are not Mappings, so they are still rejected.
 
 ---
 

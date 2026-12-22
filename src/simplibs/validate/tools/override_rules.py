@@ -33,14 +33,19 @@ def override_rules(**rules: Rule | Callable[[Any], bool]) -> dict[str, Rule]:
     Raises:
         ParamError: If any value is neither a Rule instance nor callable.
     """
-    compiled: dict[str, Rule] = {}
 
+    # 1. Collect one Rule per parameter name
+    compiled: dict[str, Rule] = {}
     for name, rule in rules.items():
+
+        # 1.1 Neither a Rule nor a callable cannot be turned into a rule
         if not (isinstance(rule, Rule) or callable(rule)):
             raise_override_rules_invalid_error(name, rule)
 
+        # 1.2 A Rule is used as it is, a plain callable is wrapped
         compiled[name] = rule if isinstance(rule, Rule) else UserRule(rule)
 
+    # 2. The mapping, directly usable as `overrides=`
     return compiled
 
 

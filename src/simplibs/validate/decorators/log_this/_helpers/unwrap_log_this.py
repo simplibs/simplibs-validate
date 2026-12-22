@@ -2,6 +2,17 @@ import inspect
 from typing import Any, Callable
 
 
+def _is_own_layer(layer: Any) -> bool:
+    """True if this very layer was created by log_this, not copied from one.
+
+    log_this marks its wrapper with a reference to the wrapper itself. A foreign
+    decorator that uses `functools.wraps` copies that attribute onto its own wrapper,
+    where it then points at a *different* object. A hand-set `True` counts as own.
+    """
+    marker = getattr(layer, "_is_log_this_wrapper", False)
+    return marker is True or marker is layer
+
+
 def unwrap_log_this(
     func: Callable[..., Any]
 ) -> Callable[..., Any]:
@@ -9,8 +20,9 @@ def unwrap_log_this(
 
     Unwraps functions decorated with @log_this until a non-log_this layer
     (or the underlying raw function) is reached. Preserves non-log_this
-    decorators (such as @cache, @retry, or custom decorators) that do not
-    set `_is_log_this_wrapper = True`.
+    decorators (such as @cache, @retry, or custom decorators) that are not a
+    @log_this layer — also those that copied the marker through
+    `functools.wraps`.
 
     Args:
         func: The target function or callable object to unwrap.
@@ -22,8 +34,8 @@ def unwrap_log_this(
     # 1. Initialize iteration pointer with the provided function
     current = func
 
-    # 2. Traverse wrapper layers while the current function is marked as a @log_this wrapper
-    while getattr(current, "_is_log_this_wrapper", False):
+    # 2. Traverse wrapper layers while the current function is a wrapper made by @log_this
+    while _is_own_layer(current):
 
         # 2.1 Extract underlying wrapped callable via __wrapped__ attribute
         wrapped = getattr(current, "__wrapped__", None)
@@ -53,7 +65,7 @@ before inspecting signatures or compiling logging context.
 Unlike `inspect.unwrap`, which indiscriminately strips all `__wrapped__`
 attributes until it reaches the raw function (removing useful decorators like
 `@cache` or custom wrappers in the process), `unwrap_log_this` specifically
-looks for `_is_log_this_wrapper = True`.
+looks for its own `_is_log_this_wrapper` marker.
 
 ---
 
@@ -62,4 +74,19 @@ looks for `_is_log_this_wrapper = True`.
 When multiple `@log_this` decorators are accidentally stacked or reapplied
 dynamically, peeling off prior layers prevents duplicate log records and
 overlapping execution timers for a single function invocation.
+
+---
+
+## 3. The Marker Points at Its Own Wrapper (`_is_own_layer`)
+
+The marker used to be `True`. `functools.wraps` copies the wrapped function's
+`__dict__`, so a foreign decorator written with `wraps` inherited the marker too and
+was peeled off together with the real `@log_this` layers:
+
+    log_this(my_deco(already_logged_func))   # my_deco silently vanished
+
+Now log_this sets `wrapper._is_log_this_wrapper = wrapper`. A copy on a foreign wrapper
+still points at the *inner* log_this wrapper, so "marker is this layer" is false there
+and the traversal stops. A marker that is literally `True` (hand-set) still counts as
+own. The same rule is used by unwrap_validate_call and validate_dataclass.
 """

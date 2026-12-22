@@ -2,9 +2,7 @@ import inspect
 import pytest
 
 # Tested function and constant
-from simplibs.validate.decorators.validate_call._helpers.is_bypass_parameter import (
-    BYPASS_PARAM_NAME,
-)
+from simplibs.validate.decorators.validate_call._constants import BYPASS_PARAM_NAME
 from simplibs.validate.decorators.validate_call._helpers.should_validate import (
     should_validate,
 )
@@ -22,7 +20,6 @@ def _make_bound_args(**kwargs) -> inspect.BoundArguments:
 
 
 def test_should_validate_no_bypass_parameter() -> None:
-    """Verify that should_validate returns True when function has no bypass parameter regardless of bound arguments."""
     bound = _make_bound_args(x=10, y="test")
 
     assert should_validate(bound, has_bypass=False) is True
@@ -43,14 +40,12 @@ def test_should_validate_with_bypass_parameter(
     bypass_value: object,
     expected: bool,
 ) -> None:
-    """Verify that should_validate evaluates the truthiness of the bypass parameter when has_bypass is True."""
     bound = _make_bound_args(**{BYPASS_PARAM_NAME: bypass_value, "x": 10})
 
     assert should_validate(bound, has_bypass=True) is expected
 
 
 def test_should_validate_with_bypass_parameter_missing_key_fallback() -> None:
-    """Verify that should_validate falls back to True if bypass parameter key is missing from bound arguments."""
     bound = _make_bound_args(x=10)
 
     assert should_validate(bound, has_bypass=True) is True

@@ -1,3 +1,4 @@
+from .find_factory_defaults import find_factory_defaults
 from .get_dataclass_context_string import get_dataclass_context_string
 
 
@@ -12,5 +13,6 @@ extract metadata and build diagnostic context strings.
 
 | Component                      | Type     | Description                                                                 |
 | :----------------------------- | :------- | :-------------------------------------------------------------------------- |
+| `find_factory_defaults`        | Function | Finds the fields whose default comes from `default_factory` (not validated while omitted).|
 | `get_dataclass_context_string` | Function | Safely extracts formatted diagnostic context strings from target dataclasses.|
 """

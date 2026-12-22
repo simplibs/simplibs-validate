@@ -1,9 +1,9 @@
-# 📄 `validate_mapping` — Dict Validation
+# 📄 `validate/validators/validate_mapping` — Mapping Validation
 
-Validates that a value is a `dict` against key-membership and length constraints.
-Built on top of `mapping_rule(...)` — the key-membership counterpart to
-`validate_container`, layered on `IsInstance(dict)` rather than the broader
-`IsContainer`.
+Validates that a value is a `Mapping` — a `dict`, but also a read-only `MappingProxyType`, a
+`ChainMap`, `os.environ` or any other `collections.abc.Mapping` — against key-membership and
+length constraints. Built on top of `mapping_rule(...)` — the key-membership counterpart to
+`validate_container`, layered on `IsInstance(Mapping)` rather than the broader `IsContainer`.
 
 ```python
 validate_mapping({"id": 1, "name": "x"}, has_keys=("id", "name"))
@@ -14,8 +14,8 @@ validate_mapping({"id": 1, "name": "x"}, has_keys=("id", "name"))
 | Parameter    | Type                       | Default | Description                                                                 |
 |--------------|-----------------------------|---------|--------------------------------------------------------------------------------|
 | `value`      | `Any`                       | —       | The value being validated.                                                   |
-| `min_length` | `int \| None`              | `None`  | Minimum allowed number of entries. Ignored if `length` is also given.        |
-| `max_length` | `int \| None`              | `None`  | Maximum allowed number of entries. Ignored if `length` is also given.        |
+| `min_length` | `int \| None`              | `None`  | Minimum allowed number of entries. Conflicts with `length` (raises `ParamError`).        |
+| `max_length` | `int \| None`              | `None`  | Maximum allowed number of entries. Conflicts with `length` (raises `ParamError`).        |
 | `length`     | `int \| None`              | `None`  | Exact required number of entries. Conflicts with `min_length`/`max_length`.  |
 | `has_key`    | `Any \| UnsetType`         | `UNSET` | If given, the value must contain this single key.                            |
 | `has_keys`   | `tuple[Any, ...] \| None`  | `None`  | If given, the value must contain all of these keys.                          |
@@ -43,7 +43,7 @@ def mapping_rule(
     has_key: Any | UnsetType = UNSET,
     has_keys: tuple[Any, ...] | None = None,
 ) -> Rule:
-    parts: list[Rule] = [_is_instance(dict)]
+    parts: list[Rule] = [_is_instance(Mapping)]
 
     if length is not None or min_length is not None or max_length is not None:
         parts.append(_has_length(length, min_length=min_length, max_length=max_length))
@@ -57,11 +57,22 @@ def mapping_rule(
 
 `has_key` is the one parameter in this whole family of `*_rule` functions that uses
 the `UNSET` sentinel instead of plain `None` — because `None` is itself a perfectly
-legitimate dict key, `has_key=None` ("must contain the key `None`") needs to stay
+legitimate key, `has_key=None` ("must contain the key `None`") needs to stay
 distinguishable from "no key constraint given at all." `has_keys` doesn't need this:
 the *tuple itself* is never a meaningful key, even though individual keys inside it may
 be `None`.
 
+The base check is `Mapping`, not `dict`: everything a `dict` check accepted is still accepted (`dict`, `OrderedDict` and `defaultdict` are
+all mappings), and read-only and custom mappings pass too. What you get back is a `Mapping`, so it has no `.update()` or
+`.setdefault()` guarantee; code that needs a real `dict` adds its own `is_instance(dict)`. A `str` or `bytes` is not a mapping and is
+still refused.
+
+## Errors
+
+`validate_mapping` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

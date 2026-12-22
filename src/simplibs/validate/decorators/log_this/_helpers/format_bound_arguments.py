@@ -1,19 +1,34 @@
-from inspect import BoundArguments
+from collections.abc import Collection
+from inspect import BoundArguments, Parameter
 from typing import Any, Callable
+
+
+class _Masked:
+    """Stands in for a masked value inside a copied `**kwargs` dict; its repr is `***`."""
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "***"
+
+
+_MASKED = _Masked()
 
 
 def format_bound_arguments(
     bound: BoundArguments,
     *,
-    exclude: tuple[str, ...],
+    exclude: Collection[str],
     repr_func: Callable[[Any], str] = repr,
 ) -> str:
     """Format bound call arguments as a readable, maskable "key=value, ..." string.
 
     Args:
         bound: The function call's bound arguments (defaults already applied).
-        exclude: Parameter names whose value is replaced with a "***" mask
-            instead of its repr — for secrets that must never reach a log.
+        exclude: Names whose value is replaced with a "***" mask instead of
+            its repr — for secrets that must never reach a log. A name matches
+            a parameter, and also a key inside the dict a `**kwargs` parameter
+            collected.
         repr_func: Turns a value into its logged text. Defaults to plain
             `repr`; log_this passes a bounded one so huge arguments stay short.
 
@@ -22,13 +37,27 @@ def format_bound_arguments(
         declaration order, suitable for embedding directly into a log
         message.
     """
-    # 1. One "name=repr" (or "name=***") fragment per bound parameter
-    parts = [
-        f"{name}=***" if name in exclude else f"{name}={repr_func(value)}"
-        for name, value in bound.arguments.items()
-    ]
+    parameters = bound.signature.parameters
+    parts: list[str] = []
 
-    # 2. Join into the final call-signature-shaped string
+    for name, value in bound.arguments.items():
+
+        # 1. A masked parameter — its value is never rendered at all
+        if name in exclude:
+            parts.append(f"{name}=***")
+            continue
+
+        # 2. The dict collected by **kwargs — mask excluded keys inside a copy
+        if (
+            parameters[name].kind is Parameter.VAR_KEYWORD
+            and any(key in exclude for key in value)
+        ):
+            value = {key: _MASKED if key in exclude else item for key, item in value.items()}
+
+        # 3. One "name=repr" fragment per bound parameter
+        parts.append(f"{name}={repr_func(value)}")
+
+    # 4. Join into the final call-signature-shaped string
     return ", ".join(parts)
 
 
@@ -53,6 +82,22 @@ at all — so it is not even rendered, let alone logged.
 
 ---
 
+## 1a. Masking Reaches Into `**kwargs`
+
+`def login(**credentials)` called as `login(password="x")` binds ONE parameter,
+`credentials`, holding `{"password": "x"}`. Matching only the parameter name hid nothing
+and the secret was logged in plain text. For a `**kwargs` parameter the keys of its dict
+are therefore matched against `exclude` too, and a masked key shows as
+`credentials={'password': ***}`.
+
+The dict is copied before it is changed — the caller's own dict is never touched — and a
+masked value is replaced by a tiny object whose repr is `***`, so the real value never
+reaches `repr_func`. Only the top level is masked; a secret nested deeper in a value
+(`{"auth": {"password": ...}}`) is not found by name and needs `log_result=False` or a
+masked parameter instead.
+
+---
+
 ## 2. `repr_func` Defaults to `repr`
 
 `repr` (not `str`) is the debug-oriented convention. log_this injects a
@@ -61,10 +106,12 @@ huge log line; calling this function without it keeps the old behavior.
 
 ---
 
-## 3. *args / **kwargs Show Up As Themselves
+## 3. *args / **kwargs Show Up As Themselves — With One Exception
 
 BoundArguments already collects a function's `*args`/`**kwargs`
-parameters into a tuple/dict under their own parameter name — no
-special-casing was needed here; they format through the same
-`{name}={repr_func(value)}` path as any other parameter.
+parameters into a tuple/dict under their own parameter name, and they
+format through the same `{name}={repr_func(value)}` path as any other
+parameter. The one special case is masking: the keys of a `**kwargs` dict are
+matched against `exclude` (see 1a). `*args` has no names, so only the
+parameter as a whole can be excluded.
 """

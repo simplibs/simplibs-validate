@@ -4,7 +4,6 @@ from simplibs.validate.decorators.log_this._helpers import build_repr_func, log_
 
 
 def test_log_success_logs_result_through_repr_func() -> None:
-    """Verify the result is rendered by repr_func and logged as text."""
     mock_logger = MagicMock(spec=logging.Logger)
 
     log_success(
@@ -19,7 +18,6 @@ def test_log_success_logs_result_through_repr_func() -> None:
 
 
 def test_log_success_default_repr_func_is_plain_repr() -> None:
-    """Verify calling log_success without repr_func keeps the plain repr behavior."""
     mock_logger = MagicMock(spec=logging.Logger)
 
     log_success(mock_logger, logging.DEBUG, "load", "a=1", 0.0, [1, 2], True)
@@ -28,7 +26,6 @@ def test_log_success_default_repr_func_is_plain_repr() -> None:
 
 
 def test_log_success_bounded_result() -> None:
-    """Verify a huge result is shortened when a bounded repr_func is given."""
     mock_logger = MagicMock(spec=logging.Logger)
 
     log_success(
@@ -40,7 +37,6 @@ def test_log_success_bounded_result() -> None:
 
 
 def test_log_success_without_result_never_renders_it() -> None:
-    """Verify log_result=False omits the result and does not render it at all."""
     mock_logger = MagicMock(spec=logging.Logger)
     rendered: list[object] = []
 
@@ -56,7 +52,6 @@ def test_log_success_without_result_never_renders_it() -> None:
 
 
 def test_log_success_falsy_result_is_logged_like_any_other() -> None:
-    """Verify False/None/0 are not treated as failure."""
     for falsy in (False, None, 0, []):
         mock_logger = MagicMock(spec=logging.Logger)
         log_success(mock_logger, logging.DEBUG, "f", "", 0.0, falsy, True)

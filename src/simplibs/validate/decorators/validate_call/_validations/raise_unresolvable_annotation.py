@@ -1,8 +1,13 @@
 from typing import Any, Callable, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
-def raise_unresolvable_annotation(func: Callable[..., Any], error: Exception) -> NoReturn:
+def raise_unresolvable_annotation(
+    func: Callable[..., Any],
+    error: Exception,
+) -> NoReturn:
     """Raise a ParamError when a string annotation cannot be evaluated.
 
     Args:
@@ -10,8 +15,10 @@ def raise_unresolvable_annotation(func: Callable[..., Any], error: Exception) ->
         error: The exception raised while evaluating them (usually NameError).
 
     Raises:
-        ParamError: Always, chained from `error`.
+        ParamError: Always, chained from `error` (also catchable as `SimplibsValidateError` and `TypeError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATE_CALL_UNRESOLVABLE_ANNOTATION_ERROR",
         label=func.__qualname__,
@@ -27,6 +34,7 @@ def raise_unresolvable_annotation(func: Callable[..., Any], error: Exception) ->
             "Check the annotation for a typo.",
             "Use a real object instead of a string, or drop the annotation and use 'overrides'.",
         ),
+        exception=(SimplibsValidateError, TypeError),
     ) from error
 
 

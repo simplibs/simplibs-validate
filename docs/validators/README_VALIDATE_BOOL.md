@@ -1,4 +1,4 @@
-# 📄 `validate_bool` — Boolean Validation
+# 📄 `validate/validators/validate_bool` — Boolean Validation
 
 Validates that a value is a boolean, optionally requiring an exact expected value.
 Built on top of `boolean_rule(...)`, which composes the underlying `Rule` this
@@ -48,6 +48,12 @@ def boolean_rule(*, equals: bool | None = None) -> Rule:
 > the rule once with `boolean_rule(...)` and reuse it directly, rather than calling
 > `validate_bool(...)` per value — `validate_bool` rebuilds the rule on every call.
 
+## Errors
+
+`validate_bool` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

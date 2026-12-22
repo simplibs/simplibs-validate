@@ -1,9 +1,6 @@
-from typing import Any, Callable, TypedDict
-
-
-class FuncContextInfo(TypedDict):
-    name: str
-    module: str | None
+from typing import Any, Callable
+# Outers
+from .._types import FuncContextInfo
 
 
 def get_context_info(func: Callable[..., Any]) -> FuncContextInfo:

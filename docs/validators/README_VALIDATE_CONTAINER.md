@@ -1,4 +1,4 @@
-# 📄 `validate_container` — Container Validation
+# 📄 `validate/validators/validate_container` — Container Validation
 
 Validates that a value is a container (any non-string collection — `list`, `tuple`,
 `set`, `dict`, ...) against a set of optional structural constraints. Built on top of
@@ -13,11 +13,11 @@ validate_container([1, 2, 3], unique=True, min_length=1)
 | Parameter      | Type                                | Default | Description                                                              |
 |----------------|--------------------------------------|---------|----------------------------------------------------------------------------|
 | `value`        | `Any`                                 | —       | The value being validated.                                                |
-| `min_length`   | `int \| None`                        | `None`  | Minimum allowed number of items. Ignored if `length` is also given.       |
-| `max_length`   | `int \| None`                        | `None`  | Maximum allowed number of items. Ignored if `length` is also given.       |
+| `min_length`   | `int \| None`                        | `None`  | Minimum allowed number of items. Conflicts with `length` (raises `ParamError`).       |
+| `max_length`   | `int \| None`                        | `None`  | Maximum allowed number of items. Conflicts with `length` (raises `ParamError`).       |
 | `length`       | `int \| None`                        | `None`  | Exact required number of items. Conflicts with `min_length`/`max_length`. |
 | `unique`       | `bool`                                | `False` | If `True`, every item must be unique.                                     |
-| `has_item`     | `Any \| None`                        | `None`  | If given, the value must contain this single item.                        |
+| `has_item`     | `Any \| UnsetType`                   | `UNSET` | If given, the value must contain this single item; `None` is a valid item.  |
 | `subset_of`    | `Collection[Any] \| None`            | `None`  | If given, every item in the value must appear in this reference collection. |
 | `superset_of`  | `Collection[Any] \| None`            | `None`  | If given, every item in this reference collection must appear in the value. |
 | `for_each`     | `Rule \| Callable[[Any], bool] \| None` | `None`  | If given, every item in the value must satisfy this rule or callable.     |
@@ -43,7 +43,7 @@ def container_rule(
     max_length: int | None = None,
     length: int | None = None,
     unique: bool = False,
-    has_item: Any | None = None,
+    has_item: Any | UnsetType = UNSET,
     subset_of: Collection[Any] | None = None,
     superset_of: Collection[Any] | None = None,
     for_each: Rule | Callable[[Any], bool] | None = None,
@@ -54,7 +54,7 @@ def container_rule(
         parts.append(_has_length(length, min_length=min_length, max_length=max_length))
     if unique:
         parts.append(_all_unique)
-    if has_item is not None:
+    if has_item is not UNSET:
         parts.append(_has_item(has_item))
     if subset_of is not None:
         parts.append(_is_subset_of(subset_of))
@@ -73,10 +73,20 @@ parameter that reaches back into layer-1/2 rules directly: it accepts an entire 
 or callable rather than a scalar value, since expressing "every item satisfies X" needs
 a full per-item rule, not a fixed constraint this function could build on its own.
 
+`has_item` uses the `UNSET` sentinel instead of plain `None`, exactly like `has_key` of `mapping_rule`: `None` is a perfectly good item
+of a container, so `has_item=None` means "the value must contain `None`" and cannot also mean "no item constraint". Leave the argument out
+to add no such constraint (an earlier version read `has_item=None` as "not given").
+
 Mapping-specific checks (`has_key`, `has_keys`) are deliberately **not** included here
 — see [`validate_mapping`](README_VALIDATE_MAPPING.md) instead, which layers on top of
-`IsInstance(dict)` rather than the broader `IsContainer`.
+`IsInstance(Mapping)` rather than the broader `IsContainer`.
+
+## Errors
+
+`validate_container` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
 
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

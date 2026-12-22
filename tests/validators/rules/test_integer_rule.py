@@ -1,11 +1,9 @@
-"""Tests for the integer_rule composition factory."""
-
+from typing import Any
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import integer_rule
 
 
-def test_integer_rule_default_contract(subtests):
-    """Verify default integer_rule (acts purely as is_integer check)."""
+def test_integer_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(),
@@ -17,8 +15,7 @@ def test_integer_rule_default_contract(subtests):
     )
 
 
-def test_integer_rule_ranges_and_divisibility(subtests):
-    """Verify integer_rule with range, sign, divisibility, and set membership."""
+def test_integer_rule_ranges_and_divisibility(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(
@@ -42,8 +39,7 @@ def test_integer_rule_ranges_and_divisibility(subtests):
     )
 
 
-def test_integer_rule_negative_flag(subtests):
-    """Verify negative=True means strictly below zero (zero itself is not negative)."""
+def test_integer_rule_negative_flag(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(negative=True),
@@ -54,8 +50,7 @@ def test_integer_rule_negative_flag(subtests):
     )
 
 
-def test_integer_rule_greater_or_equal(subtests):
-    """Verify greater_or_equal includes the bound itself."""
+def test_integer_rule_greater_or_equal(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(greater_or_equal=5),
@@ -66,8 +61,7 @@ def test_integer_rule_greater_or_equal(subtests):
     )
 
 
-def test_integer_rule_less_than(subtests):
-    """Verify less_than excludes the bound itself."""
+def test_integer_rule_less_than(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(less_than=5),
@@ -78,8 +72,7 @@ def test_integer_rule_less_than(subtests):
     )
 
 
-def test_integer_rule_less_or_equal(subtests):
-    """Verify less_or_equal includes the bound itself."""
+def test_integer_rule_less_or_equal(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(less_or_equal=5),
@@ -90,8 +83,7 @@ def test_integer_rule_less_or_equal(subtests):
     )
 
 
-def test_integer_rule_equals(subtests):
-    """Verify equals accepts only the exact integer."""
+def test_integer_rule_equals(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(equals=7),
@@ -102,8 +94,7 @@ def test_integer_rule_equals(subtests):
     )
 
 
-def test_integer_rule_not_in(subtests):
-    """Verify not_in rejects the listed integers."""
+def test_integer_rule_not_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=integer_rule(not_in={1, 2}),

@@ -12,12 +12,10 @@ def base_function() -> str:
 
 
 def test_unwrap_log_this_no_wrapper() -> None:
-    """Verify that an unwrapped function is returned as-is."""
     assert unwrap_log_this(base_function) is base_function
 
 
 def test_unwrap_log_this_single_layer() -> None:
-    """Verify peeling off a single log_this layer via __wrapped__."""
     def wrapper():
         pass
 
@@ -28,7 +26,6 @@ def test_unwrap_log_this_single_layer() -> None:
 
 
 def test_unwrap_log_this_multiple_layers() -> None:
-    """Verify peeling off multiple nested log_this layers."""
     def inner_wrapper():
         pass
     inner_wrapper._is_log_this_wrapper = True
@@ -43,7 +40,6 @@ def test_unwrap_log_this_multiple_layers() -> None:
 
 
 def test_unwrap_log_this_stops_at_foreign_wrapper() -> None:
-    """Verify unwrapping stops when encountering a wrapper without the log_this marker."""
     def standard_decorator():
         pass
     # Foreign decorator without _is_log_this_wrapper attribute
@@ -59,7 +55,6 @@ def test_unwrap_log_this_stops_at_foreign_wrapper() -> None:
 
 
 def test_unwrap_log_this_missing_wrapped_attribute_safely_breaks() -> None:
-    """Verify loop terminates safely if marker is True but __wrapped__ attribute is missing."""
     def broken_wrapper():
         pass
 
@@ -68,3 +63,30 @@ def test_unwrap_log_this_missing_wrapped_attribute_safely_breaks() -> None:
 
     # Should safely terminate loop and return the wrapper itself
     assert unwrap_log_this(broken_wrapper) is broken_wrapper
+
+
+def test_unwrap_log_this_self_referencing_marker() -> None:
+    def wrapper():
+        pass
+
+    wrapper._is_log_this_wrapper = wrapper
+    wrapper.__wrapped__ = base_function
+
+    assert unwrap_log_this(wrapper) is base_function
+
+
+def test_unwrap_log_this_keeps_a_copied_marker() -> None:
+    import functools
+
+    def real_layer():
+        pass
+
+    real_layer._is_log_this_wrapper = real_layer
+    real_layer.__wrapped__ = base_function
+
+    @functools.wraps(real_layer)
+    def foreign():
+        pass
+
+    assert foreign._is_log_this_wrapper is real_layer
+    assert unwrap_log_this(foreign) is foreign

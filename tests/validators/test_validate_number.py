@@ -1,12 +1,10 @@
-"""Tests for the validate_number high-level wrapper."""
-
+from typing import Any
 from simplibs.validate.testing import assert_validate_wrapper
 from simplibs.validate.validators import validate_number
 from simplibs.validate.validators.rules import number_rule
 
 
-def test_validate_number_contract(subtests):
-    """Verify validate_number wrapper contract and delegation."""
+def test_validate_number_contract(subtests: Any) -> None:
     assert_validate_wrapper(
         subtests,
         validate_func=validate_number,

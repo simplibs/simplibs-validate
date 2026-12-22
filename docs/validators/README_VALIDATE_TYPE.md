@@ -1,4 +1,4 @@
-# 📄 `validate_type` — Class/Type Object Validation
+# 📄 `validate/validators/validate_type` — Class/Type Object Validation
 
 Validates that a value is itself a class object (not an instance), with optional
 inheritance and identity constraints. Built on top of `type_rule(...)`.
@@ -68,6 +68,12 @@ redundant once `subclass_of` is given (`IsSubclass` already verifies its input i
 class internally), but is kept for a consistent base predicate and a clearer
 first-failure diagnostic when the value isn't a class at all.
 
+## Errors
+
+`validate_type` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

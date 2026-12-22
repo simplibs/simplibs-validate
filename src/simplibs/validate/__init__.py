@@ -1,42 +1,98 @@
-"""Root package for simplibs-validate."""
-
-# 1. Direct core module imports
-from .validate import validate
+from .decorators import (
+    log_this,
+    validate_call,
+    validate_dataclass,
+)
+from .exceptions import SimplibsValidateError
 from .raise_invalid import raise_invalid
-
-# 2. Extract __all__ lists BEFORE star-imports
-from .decorators import __all__ as _decorators_all
-from .tools import __all__ as _tools_all
-from .validators import __all__ as _validators_all
-
-# 3. Re-export public members into root namespace
-from .decorators import *
-from .tools import *
-from .validators import *
-
-# 4. Assemble root __all__
-__all__ = (
-    ["validate", "raise_invalid"]
-    + _decorators_all
-    + _tools_all
-    + _validators_all
+from .tools import (
+    override_rules,
+    validated_type,
+)
+from .validate import validate
+from .validators import (
+    boolean_rule,
+    container_rule,
+    float_rule,
+    integer_rule,
+    mapping_rule,
+    number_rule,
+    string_rule,
+    type_rule,
+    validate_bool,
+    validate_container,
+    validate_float,
+    validate_int,
+    validate_mapping,
+    validate_number,
+    validate_str,
+    validate_type,
 )
 
+__all__ = [
+    # validate — the one entry point and its unconditional counterpart
+    "validate",
+    "raise_invalid",
+    # decorators — validation and logging of calls and dataclasses
+    "log_this",
+    "validate_call",
+    "validate_dataclass",
+    # tools — reusable validated types and per-parameter rule overrides
+    "override_rules",
+    "validated_type",
+    # validators — ready-made validation functions and the rules they are composed from
+    "boolean_rule",
+    "container_rule",
+    "float_rule",
+    "integer_rule",
+    "mapping_rule",
+    "number_rule",
+    "string_rule",
+    "type_rule",
+    "validate_bool",
+    "validate_container",
+    "validate_float",
+    "validate_int",
+    "validate_mapping",
+    "validate_number",
+    "validate_str",
+    "validate_type",
+    # exceptions — origin of every error the library raises
+    "SimplibsValidateError",
+]
 
-_DESIGN_NOTES = r"""
-# simplibs-validate — Root Package API Facade
+
+_DESIGN_NOTES = """
+# simplibs-validate — Package Root
 
 ## Purpose
-The root `simplibs.validate` package acts as a unified top-level facade.
-It re-exports all primary public decorators, helper tools, and high-level
-functional type validators for maximum developer convenience.
+The validation layer on top of `simplibs-rules`: one entry point (`validate`), ready-made
+validators for the common types, decorators that validate calls and dataclasses, and
+reusable validated types.
 
-## Sub-Packages Architecture Registry
+## Internal Components Registry
 
-| Sub-Package                    | Primary Focus | Re-exported at Root | Description                                                                 |
-| :----------------------------- | :------------ | :------------------ | :-------------------------------------------------------------------------- |
-| `simplibs.validate.decorators` | Decorators    | Yes                 | Core execution decorators (`validate_call`, `validate_dataclass`, etc.).    |
-| `simplibs.validate.tools`      | Utilities     | Yes                 | Standalone tools (`override_rules`, `raise_invalid`, `validated_type`).     |
-| `simplibs.validate.validators` | Function API  | Yes                 | Type-specific wrapper functions (`validate_int`, `validate_str`, etc.).     |
-| `simplibs.validate.testing`    | Test Suite    | No                  | Assertion contracts and test utilities (excluded from root wildcard).       |
+| Component                      | Type        | Description                                                                |
+| :----------------------------- | :---------- | :------------------------------------------------------------------------- |
+| `validate`                     | Function    | Validates a value against a rule or callable; returns it, a bool, or raises.|
+| `raise_invalid`                | Function    | Unconditionally raises the validation error belonging to a rule.           |
+| `decorators`                   | Folder      | `validate_call`, `validate_dataclass` and `log_this`.                      |
+| `tools`                        | Folder      | `override_rules` and `validated_type`.                                     |
+| `validators`                   | Folder      | Type-specific validation functions and the rule factories behind them.     |
+| `exceptions`                   | Folder      | `SimplibsValidateError`, the origin marker of every error card.            |
+| `testing`                      | Domain      | Assertion contracts for validated types and wrappers (imported on its own).|
+
+## What the Root Exports
+Everything from `decorators`, `tools`, `validators`, the `validate` / `raise_invalid`
+functions and `SimplibsValidateError`. The names are imported explicitly, so what the
+root offers is what this file says it does.
+
+## What the Root Deliberately Does NOT Export
+`testing` is a domain with an `__all__` of its own and is imported as
+`simplibs.validate.testing`, because test helpers have no place in the namespace of
+production code.
+
+## `__all__`
+Defined here and in `testing/` only. The sub-packages `decorators`, `tools`,
+`validators` and `exceptions` are plain re-imports without one.
 """

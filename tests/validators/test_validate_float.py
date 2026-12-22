@@ -1,12 +1,10 @@
-"""Tests for the validate_float high-level wrapper."""
-
+from typing import Any
 from simplibs.validate.testing import assert_validate_wrapper
 from simplibs.validate.validators import validate_float
 from simplibs.validate.validators.rules import float_rule
 
 
-def test_validate_float_contract(subtests):
-    """Verify validate_float wrapper contract and delegation."""
+def test_validate_float_contract(subtests: Any) -> None:
     assert_validate_wrapper(
         subtests,
         validate_func=validate_float,

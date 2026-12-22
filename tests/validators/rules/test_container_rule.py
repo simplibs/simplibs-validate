@@ -1,12 +1,10 @@
-"""Tests for the container_rule composition factory."""
-
+from typing import Any
 from simplibs.rules import is_integer
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import container_rule
 
 
-def test_container_rule_default_contract(subtests):
-    """Verify default container_rule (acts purely as is_container check)."""
+def test_container_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=container_rule(),
@@ -18,8 +16,7 @@ def test_container_rule_default_contract(subtests):
     )
 
 
-def test_container_rule_length_constraints(subtests):
-    """Verify container_rule with length, min_length, and max_length constraints."""
+def test_container_rule_length_constraints(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=container_rule(min_length=2, max_length=4),
@@ -39,8 +36,7 @@ def test_container_rule_length_constraints(subtests):
     )
 
 
-def test_container_rule_membership_and_uniqueness(subtests):
-    """Verify container_rule with unique, has_item, subset_of, superset_of, and for_each."""
+def test_container_rule_membership_and_uniqueness(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=container_rule(
@@ -63,8 +59,7 @@ def test_container_rule_membership_and_uniqueness(subtests):
     )
 
 
-def test_container_rule_invalid_init_parameters(subtests):
-    """Verify that conflicting length parameters raise ParamError."""
+def test_container_rule_invalid_init_parameters(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=container_rule(),
@@ -77,3 +72,21 @@ def test_container_rule_invalid_init_parameters(subtests):
         ],
         verbose=False,
     )
+
+
+def test_container_rule_has_item_none_is_a_real_constraint(subtests: Any) -> None:
+    assert_rule_contract(
+        subtests,
+        rule=container_rule(has_item=None),
+        valid_values=[[None], [1, None], (None, 2)],
+        invalid_values=[[1], [], (1, 2)],
+        deep_check=True,
+        verbose=False,
+    )
+
+
+def test_container_rule_without_has_item_is_unconstrained(subtests: Any) -> None:
+    rule = container_rule()
+
+    assert rule.is_valid([1, 2]) is True
+    assert rule.is_valid([]) is True

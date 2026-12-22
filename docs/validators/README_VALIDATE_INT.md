@@ -1,4 +1,4 @@
-# 📄 `validate_int` — Integer Validation
+# 📄 `validate/validators/validate_int` — Integer Validation
 
 Validates that a value is an `int` (excluding `bool`) against a set of numeric and
 divisibility constraints. Built on top of `integer_rule(...)`.
@@ -99,6 +99,12 @@ that silently for every caller. A caller wanting the zero-inclusive reading uses
 once; unlike `length` vs. `min_length`/`max_length`, there's no meaningful conflict
 between them.
 
+## Errors
+
+`validate_int` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

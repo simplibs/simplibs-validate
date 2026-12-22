@@ -6,7 +6,6 @@ from simplibs.validate.decorators.log_this._helpers import log_exception
 
 
 def test_log_exception_enabled() -> None:
-    """Verify log_exception emits logger.error with exc_info=True inside exception context."""
     mock_logger = MagicMock(spec=logging.Logger)
     started = time.perf_counter() - 0.2
 
@@ -30,7 +29,6 @@ def test_log_exception_enabled() -> None:
 
 
 def test_log_exception_disabled() -> None:
-    """Verify log_exception does nothing when log_exceptions is False."""
     mock_logger = MagicMock(spec=logging.Logger)
     started = time.perf_counter()
 

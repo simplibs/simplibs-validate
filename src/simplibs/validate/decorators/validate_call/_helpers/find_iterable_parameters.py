@@ -1,7 +1,13 @@
 import inspect
 import types
 from collections.abc import Iterable
-from typing import Annotated, Any, Union, get_args, get_origin
+from typing import (
+    Annotated,
+    Any,
+    Union,
+    get_args,
+    get_origin,
+)
 # Inners
 from .is_bypass_parameter import is_bypass_parameter
 

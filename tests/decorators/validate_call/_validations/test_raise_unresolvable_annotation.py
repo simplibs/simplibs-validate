@@ -1,41 +1,44 @@
+from typing import Any
 import pytest
-
-# Tested helper and exceptions
+# Test tools
+from simplibs.exception.testing import assert_exception_function
+# Tested function and exception
 from simplibs.exception import ParamError
-from simplibs.validate.decorators.validate_call._validations.raise_unresolvable_annotation import (
-    raise_unresolvable_annotation,
-)
+from simplibs.validate.exceptions import SimplibsValidateError
+from simplibs.validate.decorators.validate_call._validations import raise_unresolvable_annotation
 
 
-def sample_func(a: "Missing"):
+def sample(x):
     pass
 
 
-def test_raise_unresolvable_annotation_raises_param_error() -> None:
-    """Verify the helper always raises ParamError."""
-    with pytest.raises(ParamError):
-        raise_unresolvable_annotation(sample_func, NameError("name 'Missing' is not defined"))
+@pytest.mark.parametrize(
+    "error",
+    [NameError("name 'Missing' is not defined"), TypeError("unsupported operand"), ValueError("")],
+)
+def test_raise_unresolvable_annotation_contract(subtests: Any, error: Exception) -> None:
+    exc = assert_exception_function(
+        subtests,
+        raise_unresolvable_annotation,
+        invalid_params=(sample, error),
+        exception_type=ParamError,
+        error_name="VALIDATE_CALL_UNRESOLVABLE_ANNOTATION_ERROR",
+        label="sample",
+        expected="Annotations whose names exist in the module of the function when it is first called.",
+        value=f"{type(error).__name__}: {error}",
+        problem=(
+            "The annotations of sample() could not be resolved.",
+            f"Evaluating them failed with {type(error).__name__}: {error}",
+        ),
+        how_to_fix=(
+            "Import the name at module level (not only under TYPE_CHECKING).",
+            "Define the referenced class at module level, not inside another function.",
+            "Check the annotation for a typo.",
+            "Use a real object instead of a string, or drop the annotation and use 'overrides'.",
+        ),
+        exception=(SimplibsValidateError, TypeError),
+        verbose=False,
+    )
 
-
-def test_raise_unresolvable_annotation_error_name() -> None:
-    """Verify the raised exception carries the dedicated error name."""
-    with pytest.raises(ParamError) as exc_info:
-        raise_unresolvable_annotation(sample_func, NameError("x"))
-
-    assert exc_info.value.error_name == "VALIDATE_CALL_UNRESOLVABLE_ANNOTATION_ERROR"
-
-
-def test_raise_unresolvable_annotation_keeps_original_error_as_cause() -> None:
-    """Verify the evaluation error stays attached for the traceback."""
-    original = NameError("name 'Missing' is not defined")
-
-    with pytest.raises(ParamError) as exc_info:
-        raise_unresolvable_annotation(sample_func, original)
-
-    assert exc_info.value.__cause__ is original
-
-
-def test_raise_unresolvable_annotation_works_for_any_exception_type() -> None:
-    """Verify non-NameError failures (for example invalid syntax) are reported too."""
-    with pytest.raises(ParamError):
-        raise_unresolvable_annotation(sample_func, SyntaxError("invalid syntax"))
+    assert isinstance(exc, TypeError)
+    assert exc.__cause__ is error

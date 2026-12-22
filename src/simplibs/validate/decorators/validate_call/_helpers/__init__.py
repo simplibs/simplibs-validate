@@ -1,4 +1,3 @@
-from .BYPASS_PARAM_NAME import BYPASS_PARAM_NAME
 from .compile_parameter_rules import compile_parameter_rules
 from .compile_return_rule import compile_return_rule
 from .find_iterable_parameters import find_iterable_parameters
@@ -11,6 +10,8 @@ from .resolve_parameter_annotation import resolve_parameter_annotation
 from .resolve_signature import resolve_signature
 from .should_validate import should_validate
 from .unwrap_validate_call import unwrap_validate_call
+from .verify_decorator_options import verify_decorator_options
+from .verify_flag_options import verify_flag_options
 
 
 _DESIGN_NOTES = """
@@ -25,7 +26,6 @@ well as selective unwrapping utilities for pipeline normalization.
 
 | Component                 | Type     | Description                                                                     |
 | :------------------------ | :------- | :------------------------------------------------------------------------------ |
-| `BYPASS_PARAM_NAME`       | Constant | Canonical string name of the reserved per-call bypass parameter ("_validate_call").|
 | `compile_parameter_rules` | Function | Compiles parameter type annotations and custom overrides into a rule dictionary.|
 | `compile_return_rule`     | Function | Compiles the return type annotation into a `Rule` if return validation is active.|
 | `find_iterable_parameters` | Function | Finds validated parameters annotated as `Iterable[T]` (decoration time). |
@@ -34,8 +34,10 @@ well as selective unwrapping utilities for pipeline normalization.
 | `is_bypass_parameter`     | Function | Identifies whether a parameter is the reserved "_validate_call" per-call bypass flag.|
 | `lazy_signature_state` | Function | Builds state from the resolved signature at decoration time, or at the first call if a name is not defined yet. |
 | `needs_annotation_resolution` | Function | Detects strings and forward references in an annotation (also nested). |
-| `resolve_parameter_annotation` | Function | Turns a variadic `*args: X` / `**kwargs: X` annotation into `tuple[X, ...]` / `dict[str, X]`. |
+| `resolve_parameter_annotation` | Function | Turns a variadic `*args: X` / `**kwargs: X` annotation into `tuple[X, ...]` / `dict[str, X]`, and `InitVar[T]` into `T`. |
 | `resolve_signature` | Function | Returns the signature with string annotations evaluated (only those that needed it). |
 | `should_validate`         | Function | Evaluates at call time whether validation checks should run for a given call.   |
 | `unwrap_validate_call`    | Function | Recursively strips existing `@validate_call` wrapper layers from a target function.|
+| `verify_decorator_options` | Function | Checks `check` / `overrides` (shape, unknown names, overrides left out by `check`) — shared with `validate_dataclass`. |
+| `verify_flag_options`     | Function | Requires on/off options (`check_return`, `materialize_iterators`) to be real bools. |
 """

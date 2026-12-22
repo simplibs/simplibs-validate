@@ -1,4 +1,4 @@
-# 📄 `validate_number` — General Number Validation
+# 📄 `validate/validators/validate_number` — General Number Validation
 
 Validates that a value is any kind of number — `int`, `float`, `Decimal`, or
 `complex` (booleans excluded) — for callers who want "any number" rather than
@@ -93,6 +93,12 @@ when those specific constraints are needed. Comparisons against a `complex` valu
 cleanly with a "cannot compare" diagnostic (via the underlying comparison rules' own
 `TypeError` handling) rather than crashing, since `complex` isn't orderable in Python.
 
+## Errors
+
+`validate_number` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

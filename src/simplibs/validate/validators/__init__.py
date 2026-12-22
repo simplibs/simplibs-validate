@@ -17,42 +17,24 @@ from .validate_number import validate_number
 from .validate_str import validate_str
 from .validate_type import validate_type
 
-__all__ = [
-    "boolean_rule",
-    "container_rule",
-    "float_rule",
-    "integer_rule",
-    "mapping_rule",
-    "number_rule",
-    "string_rule",
-    "type_rule",
-    "validate_bool",
-    "validate_container",
-    "validate_float",
-    "validate_int",
-    "validate_mapping",
-    "validate_number",
-    "validate_str",
-    "validate_type",
-]
-
 
 _DESIGN_NOTES = """
-# High-Level Validators Sub-Package
+# Validators Sub-Package
 
 ## Purpose
-Convenience validation functions and rule factory compositions providing high-level,
-type-specific validation entry points for common data types.
+Convenience validation functions and rule factories providing high-level,
+type-specific validation entry points for the common data types.
 
-## Exported Components Registry
+## Internal Components Registry
 
 | Component            | Type     | Description                                                              |
 | :------------------- | :------- | :----------------------------------------------------------------------- |
+| `rules`              | Folder   | The rule factories; their functions are re-exported from here.           |
 | `boolean_rule`       | Function | Rule factory for boolean validation.                                     |
 | `container_rule`     | Function | Rule factory for container validation.                                   |
 | `float_rule`         | Function | Rule factory for float validation.                                       |
 | `integer_rule`       | Function | Rule factory for integer validation.                                     |
-| `mapping_rule`       | Function | Rule factory for dict/mapping validation.                                |
+| `mapping_rule`       | Function | Rule factory for mapping validation (any `Mapping`, not only `dict`).    |
 | `number_rule`        | Function | Rule factory for general numeric validation.                             |
 | `string_rule`        | Function | Rule factory for string validation.                                      |
 | `type_rule`          | Function | Rule factory for class/type validation.                                  |
@@ -60,8 +42,8 @@ type-specific validation entry points for common data types.
 | `validate_container` | Function | Directly validates a value as a container against constraints.           |
 | `validate_float`     | Function | Directly validates a value as a float against constraints.               |
 | `validate_int`       | Function | Directly validates a value as an integer against constraints.            |
-| `validate_mapping`   | Function | Directly validates a value as a dict against constraints.                |
+| `validate_mapping`   | Function | Directly validates a value as a mapping against constraints.             |
 | `validate_number`    | Function | Directly validates a value as a number against constraints.              |
-| `validate_str`    | Function | Directly validates a value as a string against constraints.              |
+| `validate_str`       | Function | Directly validates a value as a string against constraints.              |
 | `validate_type`      | Function | Directly validates a value as a class/type object against constraints.   |
 """

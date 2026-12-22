@@ -37,8 +37,8 @@ def string_rule(
     """Compose a Rule validating a string against the given optional constraints.
 
     Args:
-        min_length: Minimum allowed length. Ignored if `length` is also given.
-        max_length: Maximum allowed length. Ignored if `length` is also given.
+        min_length: Minimum allowed length. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed length. Conflicts with `length` (raises ParamError).
         length: Exact required length. Conflicts with min_length/max_length
             (raises ParamError — validated by HasLength itself).
         starts_with: Required prefix.

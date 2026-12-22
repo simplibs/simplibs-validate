@@ -7,7 +7,6 @@ def dummy_function(name: str, age: int, password: str = "secret") -> None:
 
 
 def test_format_bound_arguments_basic() -> None:
-    """Verify standard argument formatting using repr for non-masked values."""
     sig = inspect.signature(dummy_function)
     bound = sig.bind("chris", 30, "secret")
     bound.apply_defaults()
@@ -17,7 +16,6 @@ def test_format_bound_arguments_basic() -> None:
 
 
 def test_format_bound_arguments_with_masking() -> None:
-    """Verify parameters listed in exclude are replaced with '***'."""
     sig = inspect.signature(dummy_function)
     bound = sig.bind("chris", 30, "secret")
     bound.apply_defaults()
@@ -27,7 +25,6 @@ def test_format_bound_arguments_with_masking() -> None:
 
 
 def test_format_bound_arguments_args_kwargs() -> None:
-    """Verify *args and **kwargs format correctly as tuples and dicts."""
     def variadic_function(*args: int, **kwargs: str) -> None:
         pass
 
@@ -40,7 +37,6 @@ def test_format_bound_arguments_args_kwargs() -> None:
 
 
 def test_format_bound_arguments_uses_given_repr_func() -> None:
-    """Verify every non-masked value goes through the supplied repr_func."""
     sig = inspect.signature(dummy_function)
     bound = sig.bind("chris", 30)
     bound.apply_defaults()
@@ -50,7 +46,6 @@ def test_format_bound_arguments_uses_given_repr_func() -> None:
 
 
 def test_format_bound_arguments_masked_value_never_reaches_repr_func() -> None:
-    """Verify a masked value is not even rendered, let alone logged."""
     rendered: list[object] = []
 
     def spy(value: object) -> str:
@@ -67,7 +62,6 @@ def test_format_bound_arguments_masked_value_never_reaches_repr_func() -> None:
 
 
 def test_format_bound_arguments_with_bounded_repr() -> None:
-    """Verify a bounded repr keeps a huge argument short."""
     def collect(root: str, paths: list[int]) -> None:
         pass
 
@@ -77,3 +71,66 @@ def test_format_bound_arguments_with_bounded_repr() -> None:
 
     result = format_bound_arguments(bound, exclude=(), repr_func=build_repr_func(2))
     assert result == "root='/p', paths=[0, 1, ...] (1000 items)"
+
+
+# ============================================================================
+# Masking inside **kwargs
+# ============================================================================
+
+def _bound(func, *args, **kwargs):
+    bound = inspect.signature(func).bind(*args, **kwargs)
+    bound.apply_defaults()
+    return bound
+
+
+def login(user: str, **credentials: str) -> None:
+    pass
+
+
+def test_format_bound_arguments_masks_keys_inside_var_keyword() -> None:
+    result = format_bound_arguments(_bound(login, "chris", password="SECRET", token="abc"), exclude=("password",))
+
+    assert result == "user='chris', credentials={'password': ***, 'token': 'abc'}"
+    assert "SECRET" not in result
+
+
+def test_format_bound_arguments_masks_every_matching_key() -> None:
+    result = format_bound_arguments(
+        _bound(login, "chris", password="S1", token="S2"), exclude=("password", "token"),
+    )
+
+    assert result == "user='chris', credentials={'password': ***, 'token': ***}"
+
+
+def test_format_bound_arguments_var_keyword_without_excluded_key_is_unchanged() -> None:
+    result = format_bound_arguments(_bound(login, "chris", token="abc"), exclude=("password",))
+
+    assert result == "user='chris', credentials={'token': 'abc'}"
+
+
+def test_format_bound_arguments_does_not_touch_the_callers_dict() -> None:
+    original = {"password": "SECRET"}
+    bound = _bound(login, "chris", **original)
+
+    format_bound_arguments(bound, exclude=("password",))
+
+    assert original == {"password": "SECRET"}
+    assert bound.arguments["credentials"] == {"password": "SECRET"}
+
+
+def test_format_bound_arguments_masked_kwargs_value_never_reaches_repr_func() -> None:
+    rendered: list[str] = []
+
+    def spy(value: object) -> str:
+        rendered.append(repr(value))
+        return repr(value)
+
+    format_bound_arguments(_bound(login, "chris", password="SECRET"), exclude=("password",), repr_func=spy)
+
+    assert all("SECRET" not in text for text in rendered)
+
+
+def test_format_bound_arguments_accepts_a_frozenset_exclude() -> None:
+    result = format_bound_arguments(_bound(login, "chris", password="S"), exclude=frozenset({"password"}))
+
+    assert result == "user='chris', credentials={'password': ***}"

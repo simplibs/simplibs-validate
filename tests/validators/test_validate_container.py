@@ -1,12 +1,10 @@
-"""Tests for the validate_container high-level wrapper."""
-
+from typing import Any
 from simplibs.validate.testing import assert_validate_wrapper
 from simplibs.validate.validators import validate_container
 from simplibs.validate.validators.rules import container_rule
 
 
-def test_validate_container_contract(subtests):
-    """Verify validate_container wrapper contract and delegation."""
+def test_validate_container_contract(subtests: Any) -> None:
     assert_validate_wrapper(
         subtests,
         validate_func=validate_container,

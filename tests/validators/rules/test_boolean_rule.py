@@ -1,11 +1,9 @@
-"""Tests for the boolean_rule composition factory."""
-
+from typing import Any
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import boolean_rule
 
 
-def test_boolean_rule_default_contract(subtests):
-    """Verify default boolean_rule (acts purely as is_bool check)."""
+def test_boolean_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=boolean_rule(),
@@ -17,8 +15,7 @@ def test_boolean_rule_default_contract(subtests):
     )
 
 
-def test_boolean_rule_equals_true(subtests):
-    """Verify boolean_rule with equals=True constraint."""
+def test_boolean_rule_equals_true(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=boolean_rule(equals=True),
@@ -29,8 +26,7 @@ def test_boolean_rule_equals_true(subtests):
     )
 
 
-def test_boolean_rule_equals_false(subtests):
-    """Verify boolean_rule with equals=False constraint."""
+def test_boolean_rule_equals_false(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=boolean_rule(equals=False),

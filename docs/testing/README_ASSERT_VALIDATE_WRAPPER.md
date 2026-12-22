@@ -1,9 +1,9 @@
-# 🧪 `assert_validate_wrapper`
+# 🧪 `validate/testing/assert_validate_wrapper`
 
 **`validate_*` Wrapper ↔ `*_rule` Factory Consistency Audit**
 
 `assert_validate_wrapper` verifies that a high-level `validate_*` convenience function
-(`validate_string`, `validate_int`, ...) stays faithfully in sync with the `*_rule`
+(`validate_str`, `validate_int`, ...) stays faithfully in sync with the `*_rule`
 composition factory it wraps (`string_rule`, `integer_rule`, ...) — confirming the two
 halves of every such pair expose the same constraints and delegate correctly to
 `Rule.validate()`, without re-testing either one's actual validation logic (that's
@@ -20,7 +20,7 @@ halves of every such pair expose the same constraints and delegate correctly to
 >   * [Phase 3: Failure Delegation](#phase-3-failure-delegation)
 > * [📖 Real-World Example](#-real-world-example)
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)
 
 ---
 
@@ -29,7 +29,7 @@ halves of every such pair expose the same constraints and delegate correctly to
 * **Pairing Contract, Not Validation Logic:** This function never asks "is `min_length`
   correctly enforced" — that's what `assert_rule_contract` against `string_rule(...)`
   already answers. It asks a narrower, equally important question: "does
-  `validate_string` actually expose and forward every constraint `string_rule`
+  `validate_str` actually expose and forward every constraint `string_rule`
   supports, and does it correctly implement the standard `Rule.validate()` calling
   convention on top?"
 * **Drift Detection:** The main bug class this catches is a new constraint parameter
@@ -41,7 +41,7 @@ halves of every such pair expose the same constraints and delegate correctly to
   *which* values pass or fail (the rule itself already covers that), only that passing
   and failing values are correctly routed through the wrapper.
 
-[▲ Back to Top](#-assert_validate_wrapper)
+[▲ Back to Top](#-validatetestingassert_validate_wrapper)
 
 ---
 
@@ -68,7 +68,7 @@ halves of every such pair expose the same constraints and delegate correctly to
 # 1. Standard wrapper/factory pairing audit
 assert_validate_wrapper(
     subtests,
-    validate_func=validate_string,
+    validate_func=validate_str,
     rule_factory=string_rule,
     valid_value="hello",
     invalid_value="",
@@ -96,7 +96,7 @@ assert_validate_wrapper(
 )
 ```
 
-[▲ Back to Top](#-assert_validate_wrapper)
+[▲ Back to Top](#-validatetestingassert_validate_wrapper)
 
 ---
 
@@ -106,7 +106,7 @@ assert_validate_wrapper(
 
 * **`subtests`** (`Any`): The native pytest subtests fixture manager instance.
 * **`validate_func`** (`Callable[..., Any]`): The high-level wrapper under test (e.g.
-  `validate_string`).
+  `validate_str`).
 * **`rule_factory`** (`Callable[..., Rule]`): The underlying composition factory it
   should wrap (e.g. `string_rule`).
 * **`valid_value`** (`Any`): A value expected to pass validation under `sample_params`.
@@ -146,7 +146,7 @@ def assert_validate_wrapper(
 ) -> None:
 ```
 
-[▲ Back to Top](#-assert_validate_wrapper)
+[▲ Back to Top](#-validatetestingassert_validate_wrapper)
 
 ---
 
@@ -201,7 +201,7 @@ except Exception:
 assert raised
 ```
 
-[▲ Back to Top](#-assert_validate_wrapper)
+[▲ Back to Top](#-validatetestingassert_validate_wrapper)
 
 ---
 
@@ -234,14 +234,14 @@ def test_validate_bool_contract(subtests):
 One call replaces what would otherwise be four separate hand-written assertions
 (signature check, two success-path checks, two failure-path checks) — and the same
 call, repeated for `validate_container`/`container_rule`,
-`validate_string`/`string_rule`, and every other pair, is what keeps every
+`validate_str`/`string_rule`, and every other pair, is what keeps every
 `validate_*` wrapper in this library provably synchronized with its underlying
 composer as both evolve over time.
 
-[▲ Back to Top](#-assert_validate_wrapper)
+[▲ Back to Top](#-validatetestingassert_validate_wrapper)
 
 ---
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)
 
 

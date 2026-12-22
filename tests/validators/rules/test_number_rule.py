@@ -1,12 +1,10 @@
-"""Tests for the number_rule composition factory."""
-
+from typing import Any
 from decimal import Decimal
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import number_rule
 
 
-def test_number_rule_default_contract(subtests):
-    """Verify default number_rule (accepts int, float, Decimal, complex; excludes bool)."""
+def test_number_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(),
@@ -18,8 +16,7 @@ def test_number_rule_default_contract(subtests):
     )
 
 
-def test_number_rule_numeric_constraints(subtests):
-    """Verify number_rule with range, signs, and membership across numeric types."""
+def test_number_rule_numeric_constraints(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(
@@ -41,8 +38,7 @@ def test_number_rule_numeric_constraints(subtests):
     )
 
 
-def test_number_rule_negative_flag(subtests):
-    """Verify negative=True means strictly below zero across numeric types."""
+def test_number_rule_negative_flag(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(negative=True),
@@ -53,8 +49,7 @@ def test_number_rule_negative_flag(subtests):
     )
 
 
-def test_number_rule_greater_or_equal(subtests):
-    """Verify greater_or_equal includes the bound itself across numeric types."""
+def test_number_rule_greater_or_equal(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(greater_or_equal=5),
@@ -65,8 +60,7 @@ def test_number_rule_greater_or_equal(subtests):
     )
 
 
-def test_number_rule_less_than(subtests):
-    """Verify less_than excludes the bound itself across numeric types."""
+def test_number_rule_less_than(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(less_than=5),
@@ -77,8 +71,7 @@ def test_number_rule_less_than(subtests):
     )
 
 
-def test_number_rule_in_range_is_inclusive(subtests):
-    """Verify in_range=(min, max) accepts both bounds across numeric types."""
+def test_number_rule_in_range_is_inclusive(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(in_range=(1, 10)),
@@ -89,8 +82,7 @@ def test_number_rule_in_range_is_inclusive(subtests):
     )
 
 
-def test_number_rule_equals(subtests):
-    """Verify equals accepts numerically equal values of different numeric types."""
+def test_number_rule_equals(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(equals=5),
@@ -101,8 +93,7 @@ def test_number_rule_equals(subtests):
     )
 
 
-def test_number_rule_is_in(subtests):
-    """Verify is_in accepts only the listed numbers."""
+def test_number_rule_is_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(is_in={1, 2.5}),
@@ -113,8 +104,7 @@ def test_number_rule_is_in(subtests):
     )
 
 
-def test_number_rule_comparison_with_complex_is_invalid_not_a_crash(subtests):
-    """Verify complex numbers (not orderable) are reported as invalid instead of raising."""
+def test_number_rule_comparison_with_complex_is_invalid_not_a_crash(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=number_rule(greater_than=0),

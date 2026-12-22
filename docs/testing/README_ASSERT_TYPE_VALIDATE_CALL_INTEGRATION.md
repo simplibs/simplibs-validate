@@ -1,4 +1,4 @@
-# 🧪 `assert_type_validate_call_integration`
+# 🧪 `validate/testing/assert_type_validate_call_integration`
 
 **Runtime Type Annotation ↔ `@validate_call` Execution Probe**
 
@@ -14,7 +14,7 @@
 >   * [Phase 2: Invalid Inputs Execution](#phase-2-invalid-inputs-execution)
 > * [📖 Real-World Example](#-real-world-example)
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)
 
 ---
 
@@ -24,7 +24,7 @@
 * **Dynamically Isolated Throwaway Functions:** Dynamically constructs a lightweight decorated function (`def _probe(param: type_) -> Any: return param`) for each test run to prevent cross-test contamination or lingering signature metadata.
 * **Full Input Range Coverage:** Iterates through every valid and invalid value provided, ensuring valid values pass through untransformed and invalid values consistently trigger a `ValidationError`.
 
-[▲ Back to Top](#-assert_type_validate_call_integration)
+[▲ Back to Top](#-validatetestingassert_type_validate_call_integration)
 
 ---
 
@@ -41,11 +41,11 @@
 ## 🔍 Quick Usage Examples
 
 ```python
-from simplibs.rules.predicates import IsString
+from simplibs.rules import is_blank
 from simplibs.validate.testing import assert_type_validate_call_integration
 from simplibs.validate.tools import validated_type
 
-NonEmptyString = validated_type(str, ~IsString(""))
+NonEmptyString = validated_type(str, ~is_blank)
 
 # Verify type behavior under @validate_call
 assert_type_validate_call_integration(
@@ -57,7 +57,7 @@ assert_type_validate_call_integration(
 
 ```
 
-[▲ Back to Top](#-assert_type_validate_call_integration)
+[▲ Back to Top](#-validatetestingassert_type_validate_call_integration)
 
 ---
 
@@ -89,7 +89,7 @@ def assert_type_validate_call_integration(
 
 ```
 
-[▲ Back to Top](#-assert_type_validate_call_integration)
+[▲ Back to Top](#-validatetestingassert_type_validate_call_integration)
 
 ---
 
@@ -126,7 +126,7 @@ for val in invalid_values:
 
 ```
 
-[▲ Back to Top](#-assert_type_validate_call_integration)
+[▲ Back to Top](#-validatetestingassert_type_validate_call_integration)
 
 ---
 
@@ -135,11 +135,11 @@ for val in invalid_values:
 ```python
 """Tests for @validate_call integration with custom validated types."""
 
-from simplibs.rules.predicates import GreaterThan
+from simplibs.rules import greater_than
 from simplibs.validate.testing import assert_type_validate_call_integration
 from simplibs.validate.tools import validated_type
 
-PositiveInt = validated_type(int, GreaterThan(0))
+PositiveInt = validated_type(int, greater_than(0))
 
 def test_positive_int_validate_call_integration(subtests):
     """Verify that @validate_call correctly enforces PositiveInt."""
@@ -153,8 +153,8 @@ def test_positive_int_validate_call_integration(subtests):
 
 ```
 
-[▲ Back to Top](#-assert_type_validate_call_integration)
+[▲ Back to Top](#-validatetestingassert_type_validate_call_integration)
 
 ---
 
-[⬅️ Back to main README](../../README.md#-testing-utilities)
+[⬅️ Back to main README](../../README.md#-testing--contracts-for-validated-types)

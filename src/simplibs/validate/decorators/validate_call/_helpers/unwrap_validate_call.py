@@ -1,16 +1,28 @@
 from typing import Any, Callable
 
 
+def _is_own_layer(layer: Any) -> bool:
+    """True if this very layer was created by validate_call, not copied from one.
+
+    validate_call marks its wrapper with a reference to the wrapper itself. A foreign
+    decorator that uses `functools.wraps` copies that attribute onto its own wrapper,
+    where it then points at a *different* object — so "points at me" tells the two apart.
+    A hand-set `True` (a marker written without a wrapper to point at) counts as own.
+    """
+    marker = getattr(layer, "_is_validate_call_wrapper", False)
+    return marker is True or marker is layer or marker is getattr(layer, "__func__", object())
+
+
 def unwrap_validate_call(
     func: Callable[..., Any]
 ) -> Callable[..., Any]:
     """Recursively peel off any existing @validate_call wrappers from a callable.
 
     Traverses the `__wrapped__`/`__func__` chain as long as the current
-    layer presents the `_is_validate_call_wrapper = True` marker set by
-    validate_call. Other wrappers (e.g., custom decorators, `@cache`,
-    `@retry`) that do not originate from `@validate_call` are preserved
-    intact.
+    layer is a wrapper created by validate_call (it carries the
+    `_is_validate_call_wrapper` marker pointing at itself). Other wrappers
+    (e.g., custom decorators, `@cache`, `@retry`) — including one that copied
+    the marker through `functools.wraps` — are preserved intact.
 
     Args:
         func: The decorated function or callable to unwrap.
@@ -22,8 +34,8 @@ def unwrap_validate_call(
     # 1. Initialize traversal with the input callable
     current = func
 
-    # 2. Iterate while the current function layer carries the @validate_call marker
-    while getattr(current, "_is_validate_call_wrapper", False):
+    # 2. Iterate while the current function layer is a wrapper made by @validate_call
+    while _is_own_layer(current):
 
         # 2.1 Prefer __wrapped__ (the standard functools.wraps target)
         next_layer = getattr(current, "__wrapped__", None)
@@ -60,7 +72,7 @@ pipelines (such as `create_action`).
 Standard `inspect.unwrap` blindly strips all `__wrapped__` layers until it
 reaches the innermost function. This would erroneously strip essential
 user-level decorators like `@cache`, `@retry`, or custom domain decorators.
-By checking for `_is_validate_call_wrapper = True`, this helper selectively
+By checking the `_is_validate_call_wrapper` marker, this helper selectively
 peels off *only* `@validate_call` layers, keeping all other functional
 wrappers intact.
 
@@ -93,4 +105,27 @@ cited as the reason for the fallback), `current = current` would leave
 the loop condition unchanged and the `while` would never terminate. The
 explicit `break` above is what actually delivers the "guaranteed safety"
 the old comment claimed but did not provide.
+
+---
+
+## 4. The Marker Points at Its Own Wrapper (`_is_own_layer`)
+
+The marker used to be `True`. `functools.wraps` copies the wrapped function's
+`__dict__` onto the new wrapper, so a *foreign* decorator written with `wraps`
+inherited `_is_validate_call_wrapper = True` as well, and this helper took its
+wrapper for a validate_call layer and peeled it off together with the real ones:
+
+    validate_call(my_deco(already_validated_func))   # my_deco silently vanished
+
+Now validate_call sets `wrapper._is_validate_call_wrapper = wrapper`. The copy on a
+foreign wrapper still points at the *inner* validate_call wrapper, so
+`marker is layer` is false there and the traversal stops, keeping `my_deco`.
+
+* **Hand-set `True` still works.** A marker that is literally `True` (set without a
+  wrapper to point at, as in tests or hand-built layers) is accepted as own.
+* **Bound methods.** `getattr` on a bound method forwards to its function, so the
+  marker found there points at `__func__`; that case is accepted too, as before.
+* **Consequence.** With a foreign decorator between two `@validate_call`, nothing is
+  peeled, so the arguments are validated by both. Keeping the user's decorator is
+  deliberate; validating twice is the harmless side of it.
 """

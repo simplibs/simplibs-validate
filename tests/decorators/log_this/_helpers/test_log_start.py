@@ -4,7 +4,6 @@ from simplibs.validate.decorators.log_this._helpers import log_start
 
 
 def test_log_start_emits_expected_log() -> None:
-    """Verify log_start calls logger.log with correct level and formatted message."""
     mock_logger = MagicMock(spec=logging.Logger)
 
     log_start(

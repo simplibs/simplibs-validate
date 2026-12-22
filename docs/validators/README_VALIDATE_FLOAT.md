@@ -1,4 +1,4 @@
-# 📄 `validate_float` — Float Validation
+# 📄 `validate/validators/validate_float` — Float Validation
 
 Validates that a value is a `float`, with NaN/Infinity excluded by default, against a
 set of numeric constraints. Built on top of `float_rule(...)`.
@@ -103,6 +103,12 @@ packed tuple (unlike `in_range`), since `CloseTo` itself takes `rel_tol`/`abs_to
 independently-defaulted keyword arguments — packing them would force specifying both
 even when overriding only one.
 
+## Errors
+
+`validate_float` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)

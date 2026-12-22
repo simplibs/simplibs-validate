@@ -1,6 +1,6 @@
 import inspect
-# Inners
-from .BYPASS_PARAM_NAME import BYPASS_PARAM_NAME
+# Outers
+from .._constants import BYPASS_PARAM_NAME
 
 
 def is_bypass_parameter(param: inspect.Parameter) -> bool:

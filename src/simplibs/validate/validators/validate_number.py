@@ -85,5 +85,11 @@ def validate_number(
 _DESIGN_NOTES = """
 # validate_number — Top of the General Number Validation Path
 
+## Purpose
+The standalone entry point for one-off general number validation: the last step of the
+`number_rule` / `validate_number` chain, with the same completeness of interface as calling
+`.validate()` on a hand-built Rule directly.
+
+## Shared Rationale
 See `validate_str.py`'s design notes for the shared rationale.
 """

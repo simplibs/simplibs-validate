@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
 def raise_invalid_max_items(
@@ -12,8 +14,10 @@ def raise_invalid_max_items(
             positive integer (a bool is rejected too).
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="LOG_THIS_INVALID_MAX_ITEMS_ERROR",
         label="max_items",
@@ -27,6 +31,7 @@ def raise_invalid_max_items(
             "Pass a positive integer, e.g. max_items=10.",
             "Pass max_items=None to log arguments and results in full.",
         ),
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

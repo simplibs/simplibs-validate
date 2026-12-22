@@ -1,37 +1,30 @@
+from typing import Any
 import pytest
+# Test tools
 from simplibs.exception.testing import assert_exception_function
+# Tested function and exception
 from simplibs.exception import ParamError
-from simplibs.validate.decorators.validate_dataclass._validations import (
-    raise_not_a_dataclass_error,
-)
+from simplibs.validate.exceptions import SimplibsValidateError
+from simplibs.validate.decorators.validate_dataclass._validations import raise_not_a_dataclass_error
 
 
-class RegularClass:
-    """Mock non-dataclass."""
-
-
-class AnotherRegularClass:
-    """Mock non-dataclass."""
+class PlainClass:
+    pass
 
 
 @pytest.mark.parametrize(
-    "cls",
+    ("cls", "cls_name"),
     [
-        RegularClass,
-        AnotherRegularClass,
+        (PlainClass, "PlainClass"),
+        (int, "int"),
+        (42, "42"),
+        ("text", "text"),
     ],
 )
-def test_raise_not_a_dataclass_error_contract(subtests, cls) -> None:
-    """Verify raise_not_a_dataclass_error produces a well-formed ParamError card."""
-
-    def raising_wrapper(target_cls):
-        raise_not_a_dataclass_error(target_cls)
-
-    cls_name = getattr(cls, "__qualname__", getattr(cls, "__name__", str(cls)))
-
-    assert_exception_function(
+def test_raise_not_a_dataclass_error_contract(subtests: Any, cls: Any, cls_name: str) -> None:
+    exc = assert_exception_function(
         subtests,
-        raising_wrapper,
+        raise_not_a_dataclass_error,
         invalid_params=(cls,),
         exception_type=ParamError,
         error_name="VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR",
@@ -46,5 +39,8 @@ def test_raise_not_a_dataclass_error_contract(subtests, cls) -> None:
             f"Add @dataclasses.dataclass above @validate_dataclass on {cls_name}.",
             "Ensure the decorators apply bottom-up so @dataclass runs first.",
         ),
+        exception=(SimplibsValidateError, TypeError),
         verbose=False,
     )
+
+    assert isinstance(exc, TypeError)

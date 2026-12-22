@@ -1,5 +1,3 @@
-"""Tests for the validated_type utility function."""
-
 from typing import Annotated, Any, get_args, get_origin
 import pytest
 
@@ -28,8 +26,7 @@ class DummyPositiveRule(Rule):
         )
 
 
-def test_validated_type_constructs_annotated_with_rule():
-    """Verify that validated_type constructs correct Annotated with a Rule instance."""
+def test_validated_type_constructs_annotated_with_rule() -> None:
     rule = DummyPositiveRule()
     target_type = validated_type(int, rule)
 
@@ -39,9 +36,7 @@ def test_validated_type_constructs_annotated_with_rule():
     assert args[1] is rule
 
 
-def test_validated_type_constructs_annotated_with_callable():
-    """Verify that validated_type accepts plain callable predicates."""
-
+def test_validated_type_constructs_annotated_with_callable() -> None:
     def is_even(v: int) -> bool:
         return v % 2 == 0
 
@@ -53,8 +48,7 @@ def test_validated_type_constructs_annotated_with_callable():
     assert args[1] is is_even
 
 
-def test_validated_type_constructs_annotated_with_multiple_rules():
-    """Verify that validated_type accepts multiple positional rules."""
+def test_validated_type_constructs_annotated_with_multiple_rules() -> None:
     rule = DummyPositiveRule()
 
     def is_even(v: int) -> bool:
@@ -68,8 +62,7 @@ def test_validated_type_constructs_annotated_with_multiple_rules():
     assert args[2] is is_even
 
 
-def test_validated_type_contract_integration(subtests):
-    """Verify that a type built with validated_type satisfies the type contract."""
+def test_validated_type_contract_integration(subtests: Any) -> None:
     rule = DummyPositiveRule()
     positive_int = validated_type(int, rule)
 
@@ -83,8 +76,7 @@ def test_validated_type_contract_integration(subtests):
     )
 
 
-def test_validated_type_raises_error_when_no_rules():
-    """Verify that validated_type raises ParamError when zero rules are passed."""
+def test_validated_type_raises_error_when_no_rules() -> None:
     with pytest.raises(ParamError) as exc_info:
         validated_type(int)
 
@@ -99,8 +91,7 @@ def test_validated_type_raises_error_when_no_rules():
         (None, 1),
     ],
 )
-def test_validated_type_raises_error_on_invalid_rule(invalid_rule, index):
-    """Verify that validated_type raises ParamError when any rule is invalid."""
+def test_validated_type_raises_error_on_invalid_rule(invalid_rule: Any, index: Any) -> None:
     rule = DummyPositiveRule()
 
     rules = [rule, rule]

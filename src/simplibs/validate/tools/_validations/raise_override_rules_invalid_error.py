@@ -1,9 +1,12 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsValidateError
 
 
 def raise_override_rules_invalid_error(
-    name: str, rule: Any
+    name: str,
+    rule: Any,
 ) -> NoReturn:
     """Raise a ParamError when one of override_rules()'s values is neither
     a Rule instance nor callable.
@@ -13,8 +16,10 @@ def raise_override_rules_invalid_error(
         rule: The invalid value.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="OVERRIDE_RULES_INVALID_ERROR",
         label=name,
@@ -29,7 +34,7 @@ def raise_override_rules_invalid_error(
             "Example with Rule: override_rules(age=greater_than(0))",
             "Example with callable: override_rules(age=lambda v: v > 0)",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

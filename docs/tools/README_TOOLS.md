@@ -1,17 +1,21 @@
-# 📄 `tools` — Helpers for Everyday Use
+# 🧰 `validate/tools` — Reusable Types and Rule Overrides
 
-The `tools` package is where `simplibs-validate`'s lower-level building blocks
-(`Rule`, `IsTyping`, `build_typing_rule`) turn into small helpers for building the inputs
-used by the validation decorators. Unlike the `rules/` documentation, this page describes
-*what each tool does and why*, not their internal code — these are composition and
-convenience layers, not new validation mechanisms of their own.
+Two small helpers that build the inputs the validation decorators read: `validated_type` names a reusable
+`Annotated[type, rule, ...]` once, and `override_rules` builds the `overrides` mapping of `validate_call` and
+`validate_dataclass` from keyword arguments. Neither validates anything itself; they are composition and convenience layers, not
+new validation mechanisms.
+
+```python
+from simplibs.validate import override_rules, validated_type
+```
 
 ## 🧭 Table of Contents
 
 * [`validated_type`](#validated_type)
 * [`override_rules`](#override_rules)
+* [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../../README.md#-tools)
+[⬅️ Back to main README](../../README.md#-tools--reusable-types-and-rule-overrides)
 
 ### `validated_type`
 
@@ -86,3 +90,17 @@ annotation.
 [▲ Back to top](#-table-of-contents)
 
 ---
+
+### Errors of this package
+
+| Error name | Class | Wraps | Raised when |
+|------------|-------|-------|-------------|
+| `OVERRIDE_RULES_INVALID_ERROR` | `ParamError` | `ValueError` | A value given to `override_rules` is neither a `Rule` nor a callable |
+| `VALIDATED_TYPE_MISSING_RULE_ERROR` | `ParamError` | `ValueError` | `validated_type` is called with a type and no rule |
+| `VALIDATED_TYPE_RULE_INVALID_ERROR` | `ParamError` | `ValueError` | A rule given to `validated_type` is neither a `Rule` nor a callable |
+
+Every one of them also carries the marker `SimplibsValidateError`.
+
+---
+
+[⬅️ Back to main README](../../README.md#-tools--reusable-types-and-rule-overrides)

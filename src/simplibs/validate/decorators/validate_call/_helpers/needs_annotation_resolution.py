@@ -1,4 +1,11 @@
-from typing import Annotated, Any, ForwardRef, Literal, get_args, get_origin
+from typing import (
+    Annotated,
+    Any,
+    ForwardRef,
+    Literal,
+    get_args,
+    get_origin,
+)
 
 
 def needs_annotation_resolution(annotation: Any) -> bool:

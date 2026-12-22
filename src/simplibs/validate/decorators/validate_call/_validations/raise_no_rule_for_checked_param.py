@@ -1,5 +1,7 @@
 from typing import Any, Callable, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
 def raise_no_rule_for_checked_param(
@@ -14,8 +16,10 @@ def raise_no_rule_for_checked_param(
             type annotation nor an `overrides` entry.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATE_CALL_NO_RULE_FOR_PARAM_ERROR",
         label="check",
@@ -30,6 +34,7 @@ def raise_no_rule_for_checked_param(
             f"Provide an explicit rule entry: overrides={{'{name}': ...}}.",
             f"Remove '{name}' from the 'check' parameter list.",
         ),
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

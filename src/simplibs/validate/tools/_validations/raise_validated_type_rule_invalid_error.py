@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsValidateError
 
 
 def raise_validated_type_rule_invalid_error(
@@ -14,8 +16,10 @@ def raise_validated_type_rule_invalid_error(
         index: Position of the rule (0-based index).
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATED_TYPE_RULE_INVALID_ERROR",
         label="rules",
@@ -30,7 +34,7 @@ def raise_validated_type_rule_invalid_error(
             "Example with Rule: validated_type(int, greater_than(0))",
             "Example with callable: validated_type(int, lambda v: v > 0)",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

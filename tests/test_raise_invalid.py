@@ -1,5 +1,3 @@
-"""Tests for the raise_invalid core function."""
-
 import pytest
 from simplibs.exception import ValidationError
 from simplibs.validate.raise_invalid import raise_invalid
@@ -27,7 +25,6 @@ class DummyRuleWithSpy(Rule):
 
 
 def test_raise_invalid_bypasses_rule_evaluation() -> None:
-    """Verify raise_invalid never invokes rule.is_valid() or rule.__call__()."""
     rule = DummyRuleWithSpy()
 
     with pytest.raises(RuntimeError, match="Unconditional trigger for target_var with value 'test'"):
@@ -37,7 +34,6 @@ def test_raise_invalid_bypasses_rule_evaluation() -> None:
 
 
 def test_raise_invalid_with_callable_raises_validate_error() -> None:
-    """Verify raise_invalid with plain callable constructs and raises ValidationError."""
     called = False
 
     def dummy_fn(x: object) -> bool:

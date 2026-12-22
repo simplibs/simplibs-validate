@@ -1,5 +1,3 @@
-"""Tests for the assert_type_validate_call_integration testing utility."""
-
 from typing import Annotated, Any
 import pytest
 from _pytest.outcomes import Failed
@@ -31,8 +29,7 @@ class DummyPositiveRule(Rule):
 ValidType = Annotated[int, DummyPositiveRule()]
 
 
-def test_assert_type_validate_call_integration_happy_path(subtests):
-    """Verify that a valid type successfully passes the integration test."""
+def test_assert_type_validate_call_integration_happy_path(subtests: Any) -> None:
     assert_type_validate_call_integration(
         subtests,
         type_=ValidType,
@@ -43,9 +40,8 @@ def test_assert_type_validate_call_integration_happy_path(subtests):
 
 
 def test_assert_type_validate_call_integration_fails_on_invalid_passing(
-    subtests,
-):
-    """Verify that test fails when an invalid value unexpectedly passes."""
+    subtests: Any,
+) -> None:
     assert_type_validate_call_integration(
         subtests,
         type_=ValidType,
@@ -56,9 +52,8 @@ def test_assert_type_validate_call_integration_fails_on_invalid_passing(
 
 
 def test_assert_type_validate_call_integration_detects_failure_case(
-    subtests,
-):
-    """Verify that assertion catches cases where an invalid input is accepted."""
+    subtests: Any,
+) -> None:
     with pytest.raises((AssertionError, Failed)):
         assert_type_validate_call_integration(
             subtests,

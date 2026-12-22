@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
 def raise_not_a_dataclass_error(
@@ -11,11 +13,12 @@ def raise_not_a_dataclass_error(
         cls: The class validate_dataclass was applied to.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `TypeError`).
     """
     # noinspection PyUnresolvedReferences
     cls_name = getattr(cls, "__qualname__", getattr(cls, "__name__", str(cls)))
 
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR",
         label="cls",
@@ -29,6 +32,7 @@ def raise_not_a_dataclass_error(
             f"Add @dataclasses.dataclass above @validate_dataclass on {cls_name}.",
             "Ensure the decorators apply bottom-up so @dataclass runs first.",
         ),
+        exception=(SimplibsValidateError, TypeError),
     )
 
 

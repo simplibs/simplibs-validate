@@ -1,5 +1,7 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsValidateError
 
 
 def raise_validated_type_missing_rule_error(
@@ -11,10 +13,11 @@ def raise_validated_type_missing_rule_error(
         type_: The target type — included for diagnostic context.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
     type_name = getattr(type_, "__name__", repr(type_))
 
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATED_TYPE_MISSING_RULE_ERROR",
         label="rules",
@@ -28,7 +31,7 @@ def raise_validated_type_missing_rule_error(
             f"Pass at least one rule, e.g. validated_type({type_name}, greater_than(0)).",
             f"If no constraint is needed, use '{type_name}' directly as the annotation.",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

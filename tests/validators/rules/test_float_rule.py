@@ -1,13 +1,11 @@
-"""Tests for the float_rule composition factory."""
-
+from typing import Any
 import math
 import pytest
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import float_rule
 
 
-def test_float_rule_default_contract(subtests):
-    """Verify default float_rule (finite=True by default, excludes Inf and NaN)."""
+def test_float_rule_default_contract(subtests: Any) -> None:
     # 1. Base contract test with standard values (excluding NaN to avoid IEEE 754 nan == nan issue)
     assert_rule_contract(
         subtests,
@@ -27,8 +25,7 @@ def test_float_rule_default_contract(subtests):
     assert rule.is_valid(math.nan) is False
 
 
-def test_float_rule_non_finite_allowed(subtests):
-    """Verify float_rule with finite=False allowing NaN and Infinity."""
+def test_float_rule_non_finite_allowed(subtests: Any) -> None:
     # 1. Standard values contract test
     assert_rule_contract(
         subtests,
@@ -46,8 +43,7 @@ def test_float_rule_non_finite_allowed(subtests):
     assert math.isnan(rule.validate(math.nan, return_value=True))
 
 
-def test_float_rule_numeric_constraints(subtests):
-    """Verify float_rule with range, signs, close_to, and set membership constraints."""
+def test_float_rule_numeric_constraints(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(
@@ -70,8 +66,7 @@ def test_float_rule_numeric_constraints(subtests):
     )
 
 
-def test_float_rule_negative_flag(subtests):
-    """Verify negative=True means strictly below zero (zero itself is not negative)."""
+def test_float_rule_negative_flag(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(negative=True),
@@ -82,8 +77,7 @@ def test_float_rule_negative_flag(subtests):
     )
 
 
-def test_float_rule_greater_or_equal(subtests):
-    """Verify greater_or_equal includes the bound itself."""
+def test_float_rule_greater_or_equal(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(greater_or_equal=2.5),
@@ -94,8 +88,7 @@ def test_float_rule_greater_or_equal(subtests):
     )
 
 
-def test_float_rule_less_than(subtests):
-    """Verify less_than excludes the bound itself."""
+def test_float_rule_less_than(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(less_than=2.5),
@@ -106,8 +99,7 @@ def test_float_rule_less_than(subtests):
     )
 
 
-def test_float_rule_in_range_is_inclusive(subtests):
-    """Verify in_range=(min, max) accepts both bounds."""
+def test_float_rule_in_range_is_inclusive(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(in_range=(1.0, 2.0)),
@@ -118,8 +110,7 @@ def test_float_rule_in_range_is_inclusive(subtests):
     )
 
 
-def test_float_rule_equals(subtests):
-    """Verify equals accepts only the exact float."""
+def test_float_rule_equals(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(equals=1.5),
@@ -130,8 +121,7 @@ def test_float_rule_equals(subtests):
     )
 
 
-def test_float_rule_is_in(subtests):
-    """Verify is_in accepts only the listed floats."""
+def test_float_rule_is_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(is_in={1.5, 2.5}),
@@ -142,8 +132,7 @@ def test_float_rule_is_in(subtests):
     )
 
 
-def test_float_rule_not_in(subtests):
-    """Verify not_in rejects the listed floats."""
+def test_float_rule_not_in(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=float_rule(not_in={1.5, 2.5}),

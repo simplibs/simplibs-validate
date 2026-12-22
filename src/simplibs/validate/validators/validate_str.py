@@ -36,8 +36,8 @@ def validate_str(
 
     Args:
         value: The tested value.
-        min_length: Minimum allowed length. Ignored if `length` is also given.
-        max_length: Maximum allowed length. Ignored if `length` is also given.
+        min_length: Minimum allowed length. Conflicts with `length` (raises ParamError).
+        max_length: Maximum allowed length. Conflicts with `length` (raises ParamError).
         length: Exact required length. Conflicts with min_length/max_length
             (raises ParamError).
         starts_with: Required prefix.

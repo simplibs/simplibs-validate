@@ -1,12 +1,10 @@
-"""Tests for the mapping_rule composition factory."""
-
+from typing import Any
 from simplibs.sentinels import UNSET
 from simplibs.rules.testing import assert_rule_contract
 from simplibs.validate.validators.rules import mapping_rule
 
 
-def test_mapping_rule_default_contract(subtests):
-    """Verify default mapping_rule (acts purely as isinstance(dict) check)."""
+def test_mapping_rule_default_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=mapping_rule(),
@@ -18,8 +16,7 @@ def test_mapping_rule_default_contract(subtests):
     )
 
 
-def test_mapping_rule_has_key_none_sentinel_distinction(subtests):
-    """Verify that has_key=None works correctly and is distinct from UNSET."""
+def test_mapping_rule_has_key_none_sentinel_distinction(subtests: Any) -> None:
     # Dict MUST contain the explicit key `None`
     assert_rule_contract(
         subtests,
@@ -31,8 +28,7 @@ def test_mapping_rule_has_key_none_sentinel_distinction(subtests):
     )
 
 
-def test_mapping_rule_keys_and_length_constraints(subtests):
-    """Verify mapping_rule with keys requirement and length constraints."""
+def test_mapping_rule_keys_and_length_constraints(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=mapping_rule(
@@ -54,8 +50,7 @@ def test_mapping_rule_keys_and_length_constraints(subtests):
     )
 
 
-def test_mapping_rule_invalid_init_parameters(subtests):
-    """Verify that conflicting length parameters raise ParamError."""
+def test_mapping_rule_invalid_init_parameters(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=mapping_rule(),
@@ -65,5 +60,41 @@ def test_mapping_rule_invalid_init_parameters(subtests):
         invalid_init_params=[
             ((), {"length": 2, "min_length": 1}),
         ],
+        verbose=False,
+    )
+
+
+def test_mapping_rule_accepts_any_mapping(subtests: Any) -> None:
+    import collections
+    import os
+    import types
+
+    assert_rule_contract(
+        subtests,
+        rule=mapping_rule(),
+        valid_values=[
+            {"a": 1},
+            collections.OrderedDict(a=1),
+            collections.defaultdict(list),
+            types.MappingProxyType({"a": 1}),
+            collections.ChainMap({"a": 1}),
+            collections.UserDict(a=1),
+            os.environ,
+        ],
+        invalid_values=[[("a", 1)], "a:1", b"a:1", None, 123, {1, 2}, (("a", 1),)],
+        deep_check=True,
+        verbose=False,
+    )
+
+
+def test_mapping_rule_constraints_work_on_a_read_only_mapping(subtests: Any) -> None:
+    import types
+
+    assert_rule_contract(
+        subtests,
+        rule=mapping_rule(min_length=1, has_key="id", has_keys=("name",)),
+        valid_values=[types.MappingProxyType({"id": 1, "name": "A"})],
+        invalid_values=[types.MappingProxyType({}), types.MappingProxyType({"id": 1})],
+        deep_check=True,
         verbose=False,
     )

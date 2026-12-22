@@ -1,5 +1,7 @@
 from typing import Any, Callable, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
 def raise_no_iterable_parameter(func: Callable[..., Any]) -> NoReturn:
@@ -9,8 +11,10 @@ def raise_no_iterable_parameter(func: Callable[..., Any]) -> NoReturn:
         func: The function being decorated by validate_call.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATE_CALL_NO_ITERABLE_PARAM_ERROR",
         label="materialize_iterators",
@@ -25,6 +29,7 @@ def raise_no_iterable_parameter(func: Callable[..., Any]) -> NoReturn:
             "Make sure the parameter is not excluded by the 'check' parameter list.",
             "Remove materialize_iterators=True.",
         ),
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

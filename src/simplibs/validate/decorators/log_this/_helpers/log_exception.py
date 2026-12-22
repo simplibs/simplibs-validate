@@ -25,9 +25,12 @@ def log_exception(
         started: The time.perf_counter() value captured right before the
             call began — used to compute elapsed time up to the failure.
     """
+
+    # 1. Exception logging was opted out of
     if not log_exceptions:
         return
 
+    # 2. The record, with the traceback of the exception being handled
     elapsed = time.perf_counter() - started
     logger.error(
         "%s(%s) raised after %.4fs",

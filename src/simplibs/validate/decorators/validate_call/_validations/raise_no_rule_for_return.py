@@ -1,5 +1,7 @@
 from typing import Any, Callable, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsValidateError
 
 
 def raise_no_rule_for_return(
@@ -12,8 +14,10 @@ def raise_no_rule_for_return(
         func: The function being decorated by validate_call.
 
     Raises:
-        ParamError: Always.
+        ParamError: Always (also catchable as `SimplibsValidateError` and `ValueError`).
     """
+
+    # 1. Raise the card
     raise ParamError(
         error_name="VALIDATE_CALL_NO_RULE_FOR_RETURN_ERROR",
         label="check_return",
@@ -27,6 +31,7 @@ def raise_no_rule_for_return(
             f"Add a return type annotation to function {func.__qualname__}().",
             "Disable return validation by removing 'check_return=True'.",
         ),
+        exception=(SimplibsValidateError, ValueError),
     )
 
 

@@ -98,5 +98,11 @@ def validate_float(
 _DESIGN_NOTES = """
 # validate_float — Top of the Float Validation Path
 
+## Purpose
+The standalone entry point for one-off float validation: the last step of the
+`float_rule` / `validate_float` chain, with the same completeness of interface as calling
+`.validate()` on a hand-built Rule directly.
+
+## Shared Rationale
 See `validate_str.py`'s design notes for the shared rationale.
 """

@@ -33,10 +33,12 @@ def assert_type_validate_call_integration(
         intro: Optional prefix string added to generated subtest identity names.
     """
 
+    # 1. A probe function whose only parameter carries the type under test
     @validate_call
     def _probe(value: type_) -> Any:
         return value
 
+    # 2. Every valid value passes through the probe
     for index, val in enumerate(valid_values):
         assert_function_valid_input(
             subtests,
@@ -46,6 +48,7 @@ def assert_type_validate_call_integration(
             intro=f"{intro}test_validate_call_pass_#index_{index}_",
         )
 
+    # 3. Every invalid value is refused with a ValidationError
     for index, val in enumerate(invalid_values):
         assert_function_raises(
             subtests,

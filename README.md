@@ -5,53 +5,54 @@
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/simplibs/simplibs-validate/blob/main/LICENSE)
 [![tests](https://github.com/simplibs/simplibs-validate/actions/workflows/tests.yml/badge.svg)](https://github.com/simplibs/simplibs-validate/actions)
 
-**The validation layer on top of [`simplibs-rules`](https://pypi.org/project/simplibs-rules/) — entry points, ready-made validators, and self-validating decorators.**
+**Check a value, a call or a whole dataclass in one line — and know exactly why it was refused.**
 
-`simplibs-rules` defines the atomic `Rule` objects and lets you compose them with
-`|`/`&`/`~`. `simplibs-validate` is what turns a rule (or a whole function signature)
-into an actual validation *action*: a single `validate()` call, a batteries-included
-`validate_*` wrapper for common types, or a decorator that validates a function or
-dataclass automatically from its own type hints.
+[`simplibs-rules`](https://pypi.org/project/simplibs-rules/) defines the atomic `Rule` objects and lets you compose them
+with `|`, `&` and `~`. `simplibs-validate` turns a rule into an action: a single `validate()` call, a ready-made
+`validate_*` function for each common type, or a decorator that validates a function or a dataclass from its own
+type hints. The one idea behind all of it is that the *definition* of a value carries its constraints, so there is
+nothing to keep in sync and nothing to forget.
 
 ```python
 from simplibs.validate import validate
 from simplibs.rules import is_integer, greater_than
 
-validate(5, is_integer & greater_than(0))          # -> True
-validate(-5, is_integer & greater_than(0))          # -> raises ValidationError
+validate(5, is_integer & greater_than(0))             # -> True
+validate(-5, is_integer & greater_than(0))            # -> raises: -5 is not greater than 0
 ```
 
 ---
 
 ## 🧭 The Core Philosophy
 
-`simplibs-validate` doesn't define new predicates of its own — that's
-[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)'s job. What it adds is the
-layer people actually reach for day to day: a universal `validate()` entry point,
-ready-made `validate_*` functions for common types so you rarely need to hand-compose a
-rule tree, and decorators that make an entire function or dataclass self-validating from
-nothing more than its own type annotations:
+The usual way to validate is a few `if not isinstance(...)` lines at the top of each function, an error message written
+by hand each time, and a type hint that says one thing while the code checks another. Options that switch checks on
+and off are read loosely, so a misspelled name quietly turns a check into a no-op, and the one argument that should
+never reach a log file reaches it through `**kwargs`. `simplibs-validate` takes those traps seriously:
+
+* **One entry point.** `validate()` takes a `Rule` or a plain predicate and either returns, answers `True`/`False`,
+  or raises. Everything else in the library ends in that call.
+* **The annotation is the contract.** `@validate_call` and `@validate_dataclass` read the type hints that are already
+  there. A value is not described twice, so the two descriptions cannot drift apart.
+* **The decorator is checked too.** `check`, `overrides` and the flags are validated when the decorator is applied. A
+  typo in a parameter name, a flag that is not a `bool` or an override for a parameter that `check` leaves out is an
+  error at import time, not a check that silently never runs.
+* **Strict by default, relaxed on purpose.** Defaults are validated, a one-shot iterator is refused until you ask
+  for `materialize_iterators`, and a call may opt out with the reserved `_validate_call` parameter.
+* **Small, composable pieces.** Each `validate_*` is a thin wrapper over a `*_rule` factory. Build the rule once, reuse it
+  in a loop, and combine it with the operators of `simplibs-rules`.
+* **Secrets stay out of logs.** `log_this` masks a parameter by name — and a key inside `**kwargs` as well — and never
+  renders the masked value at all.
+* **An error says what, why and how to fix it.** Every refusal is a structured card, and every error that comes from the
+  configuration carries the marker `SimplibsValidateError`, so it can be told from any other error.
 
 ```python
 from simplibs.validate import validate_call
-from simplibs.types import validated_type
-from simplibs.rules import greater_than
 
-PositiveInt = validated_type(int, greater_than(0))
+def register(name: str, age: int): ...
 
-@validate_call
-def register(age: PositiveInt, *, validate: bool = True) -> None:
-    ...
-
-register(25)                       # validated normally
-register(-5)                       # raises ValidationError
-register(-5, validate=False)       # explicitly skipped — e.g. already validated upstream
+validate_call(register, check=("nmae",))              # -> raises: 'nmae' is not a parameter of register()
 ```
-
-That combination — annotation-driven rules from `simplibs-rules`, named reusable types
-from `simplibs-types`, and a decorator that enforces them automatically with a per-call
-opt-out for code paths that already trust their data — is what lets you build fully
-self-validating functions and dataclasses from nothing more than their own signatures.
 
 ---
 
@@ -61,8 +62,16 @@ self-validating functions and dataclasses from nothing more than their own signa
 pip install simplibs-validate
 ```
 
-`simplibs-rules` is installed automatically as a dependency — its rules and operators
-(`is_integer`, `greater_than`, `IsTyping`, ...) are what you pass into everything below.
+Requires Python 3.11+. Runtime dependencies (installed automatically):
+[`simplibs-rules`](https://pypi.org/project/simplibs-rules/) (the `Rule` objects and the atomic checks everything here is composed from),
+[`simplibs-exception`](https://pypi.org/project/simplibs-exception/) (the structured error cards),
+[`simplibs-sentinels`](https://pypi.org/project/simplibs-sentinels/) (`UNSET`, which tells "argument not given" from `None`).
+The helpers for testing your own validated types need `pytest`: `pip install simplibs-validate[testing]`.
+
+> ⚠️ **Migration note for 1.0.0.** What used to be accepted silently is now refused when the decorator is applied:
+> a misspelled name in `check` or `overrides`, a `check` that is a plain string, a flag that is not a `bool`, a misspelled
+> name in `exclude`. `container_rule(has_item=None)` now means "must contain `None`" (it used to mean "no constraint"),
+> and `mapping_rule` accepts any `Mapping`, not only a `dict`. Read the [changelog](https://github.com/simplibs/simplibs-validate/blob/main/CHANGELOG.md) before upgrading.
 
 ---
 
@@ -74,24 +83,22 @@ pip install simplibs-validate
 from simplibs.validate import validate
 from simplibs.rules import is_integer, greater_than
 
-validate(5, is_integer & greater_than(0))
-validate(5, is_integer & greater_than(0), return_bool=True)   # -> True, no exception
-validate("x", is_integer, return_bool=True)                    # -> False, no exception
+validate(5, is_integer & greater_than(0))                      # -> True
+validate(5, is_integer & greater_than(0), return_value=True)  # -> 5
+validate("x", is_integer, return_bool=True)                    # -> False
 ```
 
 ### Level 2: Ready-made validators
 
-Every common type has a batteries-included `validate_*` function, taking the
-constraint as plain keyword arguments — no rule composition required:
-
 ```python
-from simplibs.validate import validate_string, validate_int
+from simplibs.validate import validate_int, validate_str
 
-validate_string("user@example.com", contains="@", min_length=5)
-validate_int(42, greater_than=0, divisible_by=2)
+validate_str("user@example.com", contains="@", min_length=5)   # -> True
+validate_int(42, greater_than=0, divisible_by=2)               # -> True
+validate_int(41, divisible_by=2, return_bool=True)             # -> False
 ```
 
-### Level 3: Annotation-driven, self-validating functions
+### Level 3: Self-validating functions
 
 ```python
 from simplibs.validate import validate_call
@@ -100,253 +107,227 @@ from simplibs.validate import validate_call
 def create_user(name: str, age: int) -> dict:
     return {"name": name, "age": age}
 
-create_user("Alice", 30)      # validated automatically from the annotations
-create_user("Alice", "30")    # raises ValidationError
+create_user("Alice", 30)                              # -> {'name': 'Alice', 'age': 30}
+create_user("Alice", "30")                            # -> raises: age must be an int
+```
+
+A function that declares the reserved parameter `_validate_call: bool = True` can skip its own validation for one call:
+
+```python
+from simplibs.validate import validate_call
+
+@validate_call
+def double(x: int, _validate_call: bool = True) -> int:
+    return x * 2
+
+double(4)                                             # -> 8
+double("4")                                           # -> raises: x must be an int
+double("4", _validate_call=False)                     # -> '44'
+```
+
+### Level 4: Reusable types and dataclasses
+
+```python
+from dataclasses import dataclass, field
+from simplibs.rules import greater_than
+from simplibs.validate import validate_dataclass, validated_type
+
+PositiveInt = validated_type(int, greater_than(0))
+
+@validate_dataclass
+@dataclass
+class Order:
+    quantity: PositiveInt
+    tags: list[str] = field(default_factory=list)
+
+Order(3)                                              # -> Order(quantity=3, tags=[])
+Order(0)                                              # -> raises: quantity must be greater than 0
 ```
 
 ---
 
-## 🛠️ The Architecture: 3 Layers
+## 🛠️ Architecture & Package Structure
 
 ```
-┌──────────────────────────┐
-│      simplibs-rules      │ ◄── Rule subclasses + snake_case shortcuts
-└────────────┬─────────────┘
-             ▼
-┌──────────────────────────┐
-│        validators        │ ◄── validate, raise_invalid, validate_string, validate_int, ... 
-└────────────┬─────────────┘
-             ▼
-┌──────────────────────────┐
-│    decorators & tools    │ ◄── validate_call, validate_dataclass, log_this, ...
-└──────────────────────────┘
+src/simplibs/validate/
+├── validate.py            ◄── validate(): the one entry point
+├── raise_invalid.py       ◄── raise_invalid(): the unconditional counterpart
+├── validators/            ◄── validate_* functions and the *_rule factories they compose
+├── decorators/            ◄── validate_call, validate_dataclass, log_this
+├── tools/                 ◄── validated_type, override_rules
+├── exceptions/            ◄── SimplibsValidateError, the origin marker of every error
+└── testing/               ◄── assert_* contracts for validated types and wrappers
 ```
 
-### 1. `validate` — the universal entry point
-
-Every validation ultimately goes through one of two functions:
-
-* **`validate(value, rule, ...)`** — evaluates `rule` against `value`, then either
-  returns (`True`/the value) or raises, depending on the flags given. Use this
-  everywhere you actually need the check performed.
-* **`raise_invalid(value, rule, ...)`** — unconditionally builds and raises the
-  diagnostic exception for `rule`, without evaluating anything. Use this where your
-  own code has *already* determined a value is invalid (e.g. inside an `if not
-  condition:` branch) and you just want the same structured `ValidateError` card
-  `validate()` would have produced, without redundantly re-running the check.
+The root exports functions and the marker class: every name listed below is imported from `simplibs.validate`.
+The test helpers are a domain of their own and are imported through their folder, so that production code does not
+see them:
 
 ```python
-def validate(
-    value: Any,
-    rule: Rule | Callable[[Any], bool],
-    *,
-    value_name: str | None = None,
-    context: str | None = None,
-    return_bool: bool = False,
-    return_value: bool = False,
-) -> Any:
-
-    # 1. Rule instance handling — delegate entirely to Rule.validate()
-    if isinstance(rule, Rule):
-        return rule.validate(
-            value,
-            value_name=value_name,
-            context=context,
-            return_bool=return_bool,
-            return_value=return_value,
-        )
-
-    # 2. Callable handling (plain function / lambda)
-    # 2.1 Validation execution and success handling
-    if rule(value):
-        return value if return_value else True
-
-    # 2.2 Return bool handling
-    if return_bool:
-        return False
-
-    # 2.3 Failure handling
-    raise build_validation_error(
-        rule,
-        value,
-        value_name=value_name,
-        context=context,
-    )
-
+from simplibs.validate import validate, validate_call, validate_str   # functions
+from simplibs.validate import SimplibsValidateError                    # the origin marker of every error
+from simplibs.validate.testing import assert_type_contract            # test helpers
 ```
-
-```python
-def raise_invalid(
-    value: Any,
-    rule: Rule | Callable[[Any], bool],
-    *,
-    value_name: str | None = None,
-    context: str | None = None,
-) -> NoReturn:
-  
-    # 1. Rule instance handling
-    if isinstance(rule, Rule):
-        raise rule.build_exception(
-            value,
-            value_name=value_name,
-            context=context,
-        )
-
-    # 2. Callable handling (plain function / lambda)
-    raise build_validation_error(
-        rule,
-        value,
-        value_name=value_name,
-        context=context,
-    )
-```
-
-Both accept either a `Rule` instance or a plain callable predicate — a `Rule` delegates
-to its own `validate()`/`build_exception()`, while a callable is evaluated directly and,
-on failure, wrapped in a generic diagnostic via `build_validation_error`.
-
-### 2. Specialized validators
-
-For the most common types, a ready-made `validate_*` function exposes every relevant
-constraint as a plain keyword argument, composing the equivalent `Rule` tree
-internally — no manual `&`-chaining required for everyday cases.
-
-| Validator            | Description                                                                                | Docs                                                                                                                              |
-|----------------------|--------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------|
-| `validate_bool`      | Boolean, optionally against an exact expected value.                                       | [README_VALIDATE_BOOL](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_BOOL.md)           |
-| `validate_container` | Any non-string container — length, uniqueness, membership, subset/superset, per-item rule. | [README_VALIDATE_CONTAINER](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_CONTAINER.md) |
-| `validate_float`     | Float — comparisons, range, approximate equality, finiteness.                              | [README_VALIDATE_FLOAT](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_FLOAT.md)         |
-| `validate_int`       | Integer — comparisons, range, divisibility, remainder.                                     | [README_VALIDATE_INT](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_INT.md)             |
-| `validate_mapping`   | `dict` — length, single/multiple key membership.                                           | [README_VALIDATE_MAPPING](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_MAPPING.md)     |
-| `validate_number`    | Any number (`int`/`float`/`Decimal`/`complex`) — comparisons, range, membership.           | [README_VALIDATE_NUMBER](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_NUMBER.md)       |
-| `validate_string`    | String — length, prefix/suffix/substring, regex, blankness, membership.                    | [README_VALIDATE_STRING](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_STRING.md)       |
-| `validate_type`      | Class/type object — subclass, identity, membership.                                        | [README_VALIDATE_TYPE](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATE_TYPE.md)           |
-
-Each `validate_*` is a thin wrapper: it composes its matching `*_rule(...)` factory and
-calls `.validate()` on the result. For repeated validation against the same
-constraints, build the rule once with `*_rule(...)` and reuse it, instead of calling
-`validate_*` inside a loop.
 
 ---
 
-## 🧰 Tools
+## 🎯 The Entry Point — `validate` and `raise_invalid`
 
-Beyond individual rules, the `decorators` and `tools` packages provide the
-convenience layers that make validation part of a function's or dataclass's
-definition:
+Every validation ends in one of two functions. Both take a `Rule` or a plain predicate; a `Rule` answers through its own
+`validate()` and `build_exception()`, a plain function is called directly and, on failure, wrapped in a generic card.
 
-### 🎀 Decorators
+| Function        | Description / Parameters                                                                                                                                              |
+|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `validate`      | Checks a value against a rule and returns `True` (`return_value=True`: the value), `False` (`return_bool=True`) or raises (`value`, `rule`, keyword-only: `value_name=None`, `context=None`, `return_bool=False`, `return_value=False`). |
+| `raise_invalid` | Raises the card that belongs to a rule without evaluating anything, for code that has already decided a value is wrong (`value`, `rule`, keyword-only: `value_name=None`, `context=None`). |
 
-The `decorators` package provides decorators that add validation or structured
-logging directly to functions and dataclasses:
+➡️ [README_VALIDATE](https://github.com/simplibs/simplibs-validate/blob/main/docs/README_VALIDATE.md)
 
-* **`validate_call`** — validates a function's arguments (and optionally its return
-  value) against its own type annotations, on every call. Supports selective
-  validation (`check`), extra constraints (`overrides`), a per-call bypass switch,
-  natural `*args` / `**kwargs` annotations, and an opt-in `materialize_iterators`
-  that turns one-shot iterators into tuples instead of rejecting them. String annotations
-  (`from __future__ import annotations`) and forward references are supported.
-* **`validate_dataclass`** — the `@dataclass` counterpart: validates every field
-  against its annotation on instance construction, before any field is assigned.
-* **`log_this`** — gives any function entry/exit/timing/exception logging, entirely
-  independent of validation, without imposing any logging configuration of its own.
+---
+
+## ✅ `validators/` — Ready-Made Checks
+
+One `validate_*` function for each common type, with the constraints as plain keyword arguments, and a `*_rule` factory
+behind each of them that returns the `Rule` without running it. Every validator also takes the four options `value_name`,
+`context`, `return_bool` and `return_value`, which are described once in each README. A constraint that is not shown with
+a default is off (`None` or `False`) until you give it.
+
+| Function             | Description / Parameters                                                                                                                                                                                                                                                 |
+|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `validate_bool`      | A boolean, optionally an exact one (`value`, keyword-only: `equals`).                                                                                                                                                                                                    |
+| `validate_container` | A non-string container: length, uniqueness, one item, subset or superset, a rule for every item (`value`, keyword-only: `min_length`, `max_length`, `length`, `unique=False`, `has_item`, `subset_of`, `superset_of`, `for_each`).                                         |
+| `validate_float`     | A float: comparisons, range, sign, closeness to a target, finiteness (`value`, keyword-only: `greater_than`, `greater_or_equal`, `less_than`, `less_or_equal`, `in_range`, `positive`, `negative`, `close_to_target`, `close_to_rel_tol=1e-09`, `close_to_abs_tol=0.0`, `finite=True`, `equals`, `not_equals`, `is_in`, `not_in`). |
+| `validate_int`       | An integer: comparisons, range, sign, divisibility, remainder (`value`, keyword-only: `greater_than`, `greater_or_equal`, `less_than`, `less_or_equal`, `in_range`, `positive`, `negative`, `divisible_by`, `has_remainder`, `equals`, `not_equals`, `is_in`, `not_in`). |
+| `validate_mapping`   | Any `Mapping` (a `dict`, a read-only view, `os.environ`): length, one key, several keys (`value`, keyword-only: `min_length`, `max_length`, `length`, `has_key`, `has_keys`).                                                                                            |
+| `validate_number`    | Any number (`int`, `float`, `Decimal`, ...): comparisons, range, sign, membership (`value`, keyword-only: `greater_than`, `greater_or_equal`, `less_than`, `less_or_equal`, `in_range`, `positive`, `negative`, `equals`, `not_equals`, `is_in`, `not_in`).             |
+| `validate_str`       | A string: length, prefix, suffix, substring, regex, blankness, membership (`value`, keyword-only: `min_length`, `max_length`, `length`, `starts_with`, `ends_with`, `contains`, `is_substring_of`, `regex_search`, `is_blank`, `equals`, `not_equals`, `is_in`, `not_in`). |
+| `validate_type`      | A class or type object: subclass, identity, membership (`value`, keyword-only: `subclass_of`, `equals`, `not_equals`, `is_in`, `not_in`).                                                                                                                                |
+
+The rule factories have the same constraints and return a `Rule`: `boolean_rule`, `container_rule`, `float_rule`,
+`integer_rule`, `mapping_rule`, `number_rule`, `string_rule` and `type_rule`. For repeated validation against the same
+constraints, build the rule once and reuse it instead of calling `validate_*` in a loop.
+
+➡️ [README_VALIDATORS](https://github.com/simplibs/simplibs-validate/blob/main/docs/validators/README_VALIDATORS.md)
+
+---
+
+## 🎀 `decorators/` — Validation Built Into the Definition
+
+Decorators that make a function or a dataclass validate itself from its own annotations, and one that logs a call
+without imposing any logging configuration.
+
+| Decorator            | Description / Parameters                                                                                                                                                                                                                              |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `validate_call`      | Validates the arguments (and, on request, the return value) of a sync or async function on every call (`func=None`, keyword-only: `check=None`, `overrides=None`, `check_return=False`, `materialize_iterators=False`).                                    |
+| `validate_dataclass` | Validates every field of a dataclass when an instance is built, before any field is assigned; a `field(default_factory=...)` that is left out is not validated and an `InitVar[T]` is validated as `T` (`cls=None`, keyword-only: `check=None`, `overrides=None`). |
+| `log_this`           | Logs the entry, the result, the time and the exception of a call through the logger of the function's own module (`func=None`, keyword-only: `level=10`, `exclude=()`, `log_result=True`, `max_items=10`, `log_exceptions=True`, `logger=None`).            |
 
 ➡️ [README_DECORATORS](https://github.com/simplibs/simplibs-validate/blob/main/docs/decorators/README_DECORATORS.md)
 
-### 🛠️ Tools
+---
 
-The `tools` package provides small helpers used to build reusable validation
-annotations and the rule mappings consumed by the decorators:
+## 🧰 `tools/` — Reusable Types and Rule Overrides
 
-* **`validated_type`** — names a reusable `Annotated[type, rule(s)]` combination once,
-  for use across multiple annotations.
-* **`override_rules`** — batch-builds the `overrides=` mapping `validate_call`/
-  `validate_dataclass` expect, from keyword arguments.
+| Function         | Description / Parameters                                                                                                         |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `validated_type` | Names a reusable `Annotated[type, rule, ...]` once, for use in many annotations (`type_`, `*rules`).                               |
+| `override_rules` | Builds the `overrides` mapping of a decorator from keyword arguments, checking every value on the way (`**rules`).                 |
 
 ➡️ [README_TOOLS](https://github.com/simplibs/simplibs-validate/blob/main/docs/tools/README_TOOLS.md)
 
 ---
 
-## ⚠️ Exceptions
+## 🏷️ `exceptions/` — Where an Error Came From
 
-Every exception raised by `simplibs-validate` is built on top of
-[`simplibs.exception.SimpleException`](https://pypi.org/project/simplibs-exception/) —
-structured, readable diagnostic cards instead of a bare traceback.
+| Class                   | Description                                                                                                                      |
+|-------------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `SimplibsValidateError` | An empty marker (it inherits only from `Exception`) mixed into every error of the configuration, so one `except` catches them all. |
 
-The library's single common root is `ValidateError`:
-
-```python
-class ValidateError(SimpleException):
-    """Root exception class for all errors originating from simplibs-validate."""
-    skip_locations = ("simplibs/validate",)
-```
-
-Two concrete subclasses distinguish *what kind* of mistake occurred:
-
-| Exception         | When it happens                                                                                                                                                                                    |
-|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `ParamError`      | A **developer error** made while constructing a rule or configuring a decorator — e.g. `HasLength()` with no length source, `validate_call(check=("x",))` where `x` has no annotation or override. |
-| `ValidationError` | An **invalid runtime value** — the value being checked simply doesn't satisfy the rule. This is the exception you'll encounter during ordinary, everyday use.                                      |
-
-```python
-try:
-    validate(-5, greater_than(0))
-except ValidateError as e:
-    print(e)   # a structured diagnostic card: what, why, how to fix it
-```
-
-Catching `ValidateError` catches both categories at once; catching `ValidationError`
-or `ParamError` specifically lets you distinguish "bad input data" from "the
-validation itself was set up incorrectly." `ValidateError.skip_locations` also filters
-the library's own internal frames out of the error's reported location — the message
-points to *your* code, not this library's implementation.
+➡️ [README_EXCEPTIONS](https://github.com/simplibs/simplibs-validate/blob/main/docs/README_EXCEPTIONS.md)
 
 ---
 
-## 🧪 Testing Utilities
+## 🧪 `testing/` — Contracts for Validated Types
 
-`simplibs-validate` ships with testing infrastructure for the layer it owns — the
-wrappers, decorators, and validated types, not the underlying atomic rules (see `simplibs-rules`'
-`assert_rule_contract` for that):
+The helpers for the layer this library owns — the wrappers, the decorators and the validated types — not for the
+atomic rules (for those, see `assert_rule_contract` in `simplibs-rules`). They are imported from
+`simplibs.validate.testing`.
 
-* **`assert_validate_wrapper`** — verifies a `validate_*` convenience function
-  correctly wraps its underlying `*_rule` factory and delegates properly to
-  `Rule.validate()` — signature alignment, successful/failed delegation, both return
-  modes.
-* **`assert_type_contract`** — master orchestrator that verifies a `validated_type()`-built
-  construct against the full `Rule` contract battery (by decomposing it via `build_typing_rule`)
-  and optionally tests its execution under `@validate_call`.
-* **`assert_type_validate_call_integration`** — specialized integration probe verifying that
-  a custom type annotation is correctly intercepted and enforced when used on parameters of
-  a `@validate_call`-decorated function.
+| Function                                | Description / Parameters                                                                                                                                          |
+|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `assert_validate_wrapper`               | Verifies that a `validate_*` function wraps its `*_rule` factory faithfully: the signature, the delegation and both return modes.                                   |
+| `assert_type_contract`                  | Runs the whole rule contract against a `validated_type()`, and optionally against its behaviour under `@validate_call`.                                             |
+| `assert_type_validate_call_integration` | Verifies that a custom type annotation is intercepted and enforced on the parameters of a `@validate_call` function.                                                |
 
-➡️ [README_TESTING_ASSERTS_VALIDATE_WRAPPER](https://github.com/simplibs/simplibs-validate/blob/main/docs/testing/README_TESTING_ASSERTS_VALIDATE_WRAPPER.md)  
-➡️ [README_ASSERT_TYPE_CONTRACT](https://github.com/simplibs/simplibs-validate/blob/main/docs/testing/README_ASSERT_TYPE_CONTRACT.md)  
+➡️ [README_ASSERT_VALIDATE_WRAPPER](https://github.com/simplibs/simplibs-validate/blob/main/docs/testing/README_ASSERT_VALIDATE_WRAPPER.md)
+
+➡️ [README_ASSERT_TYPE_CONTRACT](https://github.com/simplibs/simplibs-validate/blob/main/docs/testing/README_ASSERT_TYPE_CONTRACT.md)
+
 ➡️ [README_ASSERT_TYPE_VALIDATE_CALL_INTEGRATION](https://github.com/simplibs/simplibs-validate/blob/main/docs/testing/README_ASSERT_TYPE_VALIDATE_CALL_INTEGRATION.md)
 
+---
+
+## ⚠️ Exceptions
+
+The only class this library defines is `SimplibsValidateError`, an empty marker that tells where an error came from. Every
+error of the configuration is a structured [`simplibs.exception`](https://pypi.org/project/simplibs-exception/) card
+(`ParamError`) that wraps a builtin (`TypeError` or `ValueError`) and carries the marker, so it can be caught as the card, as
+the builtin or as `SimplibsValidateError`:
+
+```python
+from simplibs.validate import SimplibsValidateError, validate_call
+
+try:
+    validate_call(42)
+except SimplibsValidateError as error:
+    print(error.error_name)                           # -> VALIDATE_CALL_NOT_CALLABLE_ERROR
+```
+
+An error name says what went wrong and carries no library prefix: the element it belongs to comes first (`VALIDATE_CALL_…`,
+`LOG_THIS_…`), and `DECORATOR_…` is shared by `validate_call` and `validate_dataclass`. A value that fails a rule is a different
+case: it raises the `ValidationError` of the rule (or, for a plain predicate, of `simplibs-exception`), which does not carry the marker.
+
+| Error name                                  | Class        | Wraps        | Raised when                                                                                         |
+|---------------------------------------------|--------------|--------------|-----------------------------------------------------------------------------------------------------|
+| `VALIDATE_CALL_NOT_CALLABLE_ERROR`          | `ParamError` | `TypeError`  | `validate_call` is applied to something that is not callable                                        |
+| `VALIDATE_CALL_INVALID_FLAG_ERROR`          | `ParamError` | `TypeError`  | `check_return` or `materialize_iterators` is not a real `bool`                                      |
+| `VALIDATE_CALL_NO_RULE_FOR_PARAM_ERROR`     | `ParamError` | `ValueError` | A parameter named in `check` has neither an annotation nor an override                              |
+| `VALIDATE_CALL_NO_RULE_FOR_RETURN_ERROR`    | `ParamError` | `ValueError` | `check_return=True` is set but the function has no return annotation                                |
+| `VALIDATE_CALL_NO_ITERABLE_PARAM_ERROR`     | `ParamError` | `ValueError` | `materialize_iterators=True` is set but no validated parameter is annotated `Iterable[T]`           |
+| `VALIDATE_CALL_UNRESOLVABLE_ANNOTATION_ERROR` | `ParamError` | `TypeError` | A string annotation cannot be evaluated when the function is first called                           |
+| `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR`  | `ParamError` | `TypeError`  | `validate_dataclass` is applied to a class that is not a dataclass                                  |
+| `DECORATOR_INVALID_CHECK_ERROR`             | `ParamError` | `TypeError`  | `check` is not a tuple, list, set or frozenset of strings                                           |
+| `DECORATOR_INVALID_OVERRIDES_ERROR`         | `ParamError` | `TypeError`  | `overrides` is not a dict of names to rules or predicates                                           |
+| `DECORATOR_UNKNOWN_PARAMETER_ERROR`         | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist                                        |
+| `DECORATOR_OVERRIDE_EXCLUDED_ERROR`         | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out                                          |
+| `LOG_THIS_INVALID_EXCLUDE_ERROR`            | `ParamError` | `TypeError`  | `exclude` is not a tuple, list, set or frozenset of strings                                         |
+| `LOG_THIS_UNKNOWN_EXCLUDE_NAME_ERROR`       | `ParamError` | `ValueError` | `exclude` names a parameter that does not exist (for a function without `**kwargs`)                 |
+| `LOG_THIS_INVALID_MAX_ITEMS_ERROR`          | `ParamError` | `ValueError` | `max_items` is neither `None` nor a positive `int`                                                  |
+| `OVERRIDE_RULES_INVALID_ERROR`              | `ParamError` | `ValueError` | A value given to `override_rules` is neither a `Rule` nor a callable                                |
+| `VALIDATED_TYPE_MISSING_RULE_ERROR`         | `ParamError` | `ValueError` | `validated_type` is called with a type and no rule                                                  |
+| `VALIDATED_TYPE_RULE_INVALID_ERROR`         | `ParamError` | `ValueError` | A rule given to `validated_type` is neither a `Rule` nor a callable                                 |
 
 ---
 
 ## 🔭 About the library, from the author's point of view
 
-`simplibs-validate` used to bundle the rule engine itself; that engine has since moved
-to its own library, [`simplibs-rules`](https://pypi.org/project/simplibs-rules/), so
-that the atomic predicates can be depended on independently of the higher-level
-validation entry points and decorators defined here. What remains here is deliberately
-focused: `validate()`, the `validate_*` convenience layer, and the
-`validate_call`/`validate_dataclass` decorators — with room to grow as real-world use
-shows which additional wrappers or tools are worth adding.
+`simplibs-validate` used to bundle the rule engine itself. That engine now lives in its own library,
+[`simplibs-rules`](https://pypi.org/project/simplibs-rules/), so that the atomic predicates can be depended on without the
+entry points and decorators defined here. What remains is deliberately focused: `validate()`, the `validate_*` layer and the
+decorators, with room to grow as real use shows which wrappers are worth adding.
 
 ---
 
 ## 🔗 Related libraries
 
-* **[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)** — the `Rule` base
-  class, operator composition, and every built-in predicate (`is_integer`,
-  `greater_than`, `IsTyping`, ...) used throughout this library.
-* **[`simplibs-types`](https://pypi.org/project/simplibs-types/)** *(in progress)* — reusable, named validated types
-  (`validated_type` and friends) built on `simplibs-rules`, for sharing a single
-  constraint definition across many `validate_call`/`validate_dataclass` annotations.
+* **[`simplibs-rules`](https://pypi.org/project/simplibs-rules/)** — the `Rule` base class, the operators and every
+  built-in predicate (`is_integer`, `greater_than`, ...) that this library composes and runs.
+* **[`simplibs-types`](https://pypi.org/project/simplibs-types/)** *(in progress)* — reusable, named validated types built on
+  `simplibs-rules`, for sharing one constraint definition across many annotations.
+* **[`simplibs-exception`](https://pypi.org/project/simplibs-exception/)** — the structured error cards behind every error
+  raised here.
+* **[`simplibs-sentinels`](https://pypi.org/project/simplibs-sentinels/)** — `UNSET`, which lets `has_key` and `has_item`
+  accept `None` as a real value.
 
 ---
 
@@ -390,5 +371,3 @@ community collaboration and welcome any feedback, bug reports, or feature ideas!
 This library is released under the **MIT License**. Build great things!
 
 ---
-
-[▲ Back to Top](#-simplibs-validate)

@@ -1,6 +1,11 @@
 import inspect
 from typing import Any, Callable
-from simplibs.rules import Rule, AllOf, UserRule, build_typing_rule
+from simplibs.rules import (
+    Rule,
+    AllOf,
+    UserRule,
+    build_typing_rule,
+)
 # Outers
 from .._validations import raise_no_rule_for_checked_param
 # Inners

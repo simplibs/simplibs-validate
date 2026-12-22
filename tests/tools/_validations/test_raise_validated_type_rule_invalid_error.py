@@ -1,6 +1,8 @@
+from typing import Any
 import pytest
 
 from simplibs.exception import ParamError
+from simplibs.validate.exceptions import SimplibsValidateError
 from simplibs.exception.testing import assert_exception_function
 from simplibs.validate.tools._validations import (
     raise_validated_type_rule_invalid_error,
@@ -17,14 +19,11 @@ from simplibs.validate.tools._validations import (
     ],
 )
 def test_raise_validated_type_rule_invalid_error_contract(
-    subtests,
-    rule,
-    index,
+    subtests: Any,
+    rule: Any,
+    index: Any,
 ) -> None:
-    """Verify that raise_validated_type_rule_invalid_error raises ParamError
-    wrapping ValueError when a non-rule argument is passed to validated_type()."""
-
-    assert_exception_function(
+    exc = assert_exception_function(
         subtests,
         raise_validated_type_rule_invalid_error,
         invalid_params=(rule, index),
@@ -42,6 +41,8 @@ def test_raise_validated_type_rule_invalid_error_contract(
             "Example with Rule: validated_type(int, greater_than(0))",
             "Example with callable: validated_type(int, lambda v: v > 0)",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
         verbose=False,
     )
+
+    assert isinstance(exc, ValueError)

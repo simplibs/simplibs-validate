@@ -1,12 +1,11 @@
-"""Tests for the master assert_type_contract orchestrator function."""
-
 from typing import Annotated, Any
 import pytest
 from _pytest.outcomes import Failed
 
 from simplibs.exception import ValidationError
-from simplibs.rules import Rule
+from simplibs.rules import Rule, SimplibsRulesError
 from simplibs.validate.testing import assert_type_contract
+from simplibs.rules import Rule
 
 
 class DummyPositiveIntRule(Rule):
@@ -26,7 +25,7 @@ class DummyPositiveIntRule(Rule):
             value=value,
             context=context,
             error_name="NOT_POSITIVE_INT",
-            exception=ValueError,
+            exception=(SimplibsRulesError, ValueError),
         )
 
 
@@ -57,7 +56,7 @@ class DummyCompoundRule(Rule):
             value=value,
             context=context,
             error_name=err_name,
-            exception=exc_type,
+            exception=(SimplibsRulesError, exc_type),
         )
 
 
@@ -87,8 +86,7 @@ class DummyBrokenTypeRule(Rule):
 BrokenAnnotatedType = Annotated[int, DummyBrokenTypeRule()]
 
 
-def test_assert_type_contract_full_success(subtests):
-    """Verify complete successful orchestrator execution."""
+def test_assert_type_contract_full_success(subtests: Any) -> None:
     assert_type_contract(
         subtests,
         type_=ValidAnnotatedType,
@@ -102,8 +100,7 @@ def test_assert_type_contract_full_success(subtests):
     )
 
 
-def test_assert_type_contract_sequence_metadata_success(subtests):
-    """Verify sequence-based expected_error_name and expected_exception_type through orchestrator."""
+def test_assert_type_contract_sequence_metadata_success(subtests: Any) -> None:
     assert_type_contract(
         subtests,
         type_=CompoundAnnotatedType,
@@ -117,8 +114,7 @@ def test_assert_type_contract_sequence_metadata_success(subtests):
     )
 
 
-def test_assert_type_contract_without_validate_call_check(subtests):
-    """Verify execution when check_validate_call is disabled."""
+def test_assert_type_contract_without_validate_call_check(subtests: Any) -> None:
     assert_type_contract(
         subtests,
         type_=ValidAnnotatedType,
@@ -129,8 +125,7 @@ def test_assert_type_contract_without_validate_call_check(subtests):
     )
 
 
-def test_assert_type_contract_fails_on_rule_contract_mismatch(subtests):
-    """Verify that rule-level mismatches fail the orchestrator assertion."""
+def test_assert_type_contract_fails_on_rule_contract_mismatch(subtests: Any) -> None:
     with pytest.raises((AssertionError, Failed)):
         assert_type_contract(
             subtests,
@@ -140,3 +135,64 @@ def test_assert_type_contract_fails_on_rule_contract_mismatch(subtests):
             expected_error_name="EXPECTED_ERROR_NAME",  # Mismatches ACTUAL
             verbose=False,
         )
+
+
+class PositiveIntRule(Rule):
+    """Rule checking positive integer values, with a pinned description."""
+
+    def is_valid(self, value: Any) -> bool:
+        return isinstance(value, int) and value > 0
+
+    def build_exception(
+        self, value: Any, value_name: str = "value", context: str = ""
+    ) -> ValidationError:
+        return ValidationError(
+            problem="Value must be positive integer.",
+            expected="Integer > 0.",
+            how_to_fix="Provide positive integer.",
+            label=value_name,
+            value=value,
+            context=context,
+            error_name="NOT_POSITIVE_INT",
+            exception=ValueError,
+        )
+
+    def describe(self) -> str:
+        return "positive integer"
+
+
+PositiveInt = Annotated[int, PositiveIntRule()]
+
+
+def test_expected_description_matching_passes(subtests: Any) -> None:
+    assert_type_contract(
+        subtests,
+        type_=PositiveInt,
+        valid_values=[1, 42],
+        invalid_values=[0, -1],
+        # `Annotated[int, rule]` is decomposed into the type check and the rule, joined by AllOf
+        expected_description="int & positive integer",
+        verbose=False,
+    )
+
+
+def test_expected_description_mismatch_fails(subtests: Any) -> None:
+    with pytest.raises((AssertionError, Failed), match="describe"):
+        assert_type_contract(
+            subtests,
+            type_=PositiveInt,
+            valid_values=[1],
+            invalid_values=[0],
+            expected_description="natural number",
+            verbose=False,
+        )
+
+
+def test_description_is_not_checked_when_not_given(subtests: Any) -> None:
+    assert_type_contract(
+        subtests,
+        type_=PositiveInt,
+        valid_values=[1],
+        invalid_values=[0],
+        verbose=False,
+    )

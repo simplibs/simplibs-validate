@@ -1,9 +1,15 @@
 import functools
 import inspect
-from typing import Any, Callable, ParamSpec, TypeVar, overload
+from typing import (
+    Any,
+    Callable,
+    ParamSpec,
+    TypeVar,
+    overload,
+)
 from simplibs.rules import Rule
 # Inners
-from ._validations import raise_no_iterable_parameter
+from ._validations import raise_no_iterable_parameter, raise_not_callable
 from ._helpers import (
     compile_parameter_rules,
     compile_return_rule,
@@ -14,6 +20,8 @@ from ._helpers import (
     materialize_iterator_arguments,
     should_validate,
     unwrap_validate_call,
+    verify_decorator_options,
+    verify_flag_options,
 )
 # Annotations
 P = ParamSpec("P")
@@ -77,41 +85,55 @@ def validate_call(
     Args:
         func: The function to wrap. Omit when using `@validate_call(...)`
             with keyword arguments; present when used as bare `@validate_call`.
-        check: If given, only these parameter names are validated —
-            every other annotated parameter is left unchecked. Every name
-            listed here must have either an annotation or an entry in
-            `overrides` (checked at decoration time — see ParamError below).
-        overrides: Extra Rule/callable predicates per parameter name,
+        check: If given — a tuple (or list) of parameter names — only these
+            parameters are validated; every other annotated parameter is left
+            unchecked. Every name listed here must be a parameter of the function
+            and must have either an annotation or an entry in `overrides`
+            (checked at decoration time — see ParamError below).
+        overrides: Extra Rule/callable predicates per parameter name (a dict),
             combined via AllOf with whatever the parameter's own
             annotation already produces (or used alone, if the parameter
-            has no annotation at all).
+            has no annotation at all). Every key must be a parameter of the
+            function, and, when `check` is given, listed in it.
         check_return: If True, the return value is also validated against
             the function's `-> ...` annotation. Raises at decoration time
-            if True but no return annotation exists.
+            if True but no return annotation exists. Must be a real bool.
         materialize_iterators: If True, a one-shot iterator (generator,
             map, file, ...) passed to a parameter annotated as `Iterable[T]`
             is consumed once and replaced by a tuple, instead of being
             rejected — the function receives that tuple. Off by default, so
             iterators stay rejected unless this is chosen consciously.
             Parameters annotated as bare `Iterable`, and nested ones such
-            as `list[Iterable[int]]`, are not affected.
+            as `list[Iterable[int]]`, are not affected. Must be a real bool.
 
     Returns:
         The wrapped function, validating on every call.
 
     Raises:
-        ParamError: At decoration time, if `check` names a parameter that
+        ParamError: At decoration time, if the decorated object is not callable,
+            if `check_return` / `materialize_iterators` is not a bool, if `check`
+            is not a collection of names or `overrides` is not a dict of
+            name -> Rule/callable, if either names something that is not a
+            parameter of the function, if an override belongs to a parameter
+            that `check` leaves out, if `check` names a parameter that
             has neither an annotation nor an `overrides` entry, or if
             `check_return=True` is given but the function has no return
             annotation, or if `materialize_iterators=True` is given but no
             validated parameter is annotated as `Iterable[T]`, or if an
             annotation cannot be resolved. When an annotation refers to a name
             that does not exist yet at decoration time (a class defined further
-            down the module, a method annotated with its own class), these
-            checks happen on the first call instead.
+            down the module, a method annotated with its own class), the last
+            three checks happen on the first call instead.
     """
 
-    # 1. Support both @validate_call and @validate_call(...) syntax forms
+    # 1. Reject on/off options that are not a real bool (a text would count as True)
+    verify_flag_options(
+        "validate_call",
+        check_return=check_return,
+        materialize_iterators=materialize_iterators,
+    )
+
+    # 2. Support both @validate_call and @validate_call(...) syntax forms
     if func is None:
         return lambda f: validate_call(
             f,
@@ -121,15 +143,23 @@ def validate_call(
             materialize_iterators=materialize_iterators,
         )
 
-    # 2. Peel off existing @validate_call wrappers to prevent double validation
+    # 3. Only a callable can be wrapped
+    if not callable(func):
+        raise_not_callable(func)
+
+    # 4. Peel off existing @validate_call wrappers to prevent double validation
     raw_func = unwrap_validate_call(func)
 
-    # 3. Binding needs only parameter names, which are always available
+    # 5. Binding needs only parameter names, which are always available
     signature = inspect.signature(raw_func)
     context = get_context_string(raw_func)
     has_bypass = any(is_bypass_parameter(p) for p in signature.parameters.values())
 
-    # 4. Rules need real annotation objects. They are built once — at decoration
+    # 6. `check` / `overrides` must be well-formed and name real parameters — otherwise
+    #    a typo would make the decorator silently validate nothing
+    verify_decorator_options("validate_call", raw_func, signature, check=check, overrides=overrides)
+
+    # 7. Rules need real annotation objects. They are built once — at decoration
     #    time when every annotation can be resolved, otherwise on the first call
     #    (a name used in an annotation may not exist yet while the module loads)
     def build_state(resolved: inspect.Signature) -> tuple[dict[str, Rule], Rule | None, tuple[str, ...]]:
@@ -144,17 +174,20 @@ def validate_call(
 
     get_state = lazy_signature_state(raw_func, build_state)
 
-    # 5. Async functions need an async wrapper so the return-value rule
+    # 8. Async functions need an async wrapper so the return-value rule
     #    validates the awaited result, not a bare coroutine object
     if inspect.iscoroutinefunction(raw_func):
 
         @functools.wraps(raw_func)
-        async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        async def async_wrapper(
+            *args: P.args,
+            **kwargs: P.kwargs,
+        ) -> R:
 
-            # 5.1 Rules (cached after the first call)
+            # 8.1 Rules (cached after the first call)
             compiled, return_rule, iterable_names = get_state()
 
-            # 5.2 Bind call arguments to signature — partially on purpose: a parameter
+            # 8.2 Bind call arguments to signature — partially on purpose: a parameter
             #     whose default is `inspect.Parameter.empty` looks required to `inspect`,
             #     so a strict bind would reject a call that omits it. A really missing
             #     argument is reported by the function itself when it is called.
@@ -162,39 +195,43 @@ def validate_call(
             bound.apply_defaults()
             validate = should_validate(bound, has_bypass=has_bypass)
 
-            # 5.3 Replace one-shot iterators (opt-in) before they are validated
+            # 8.3 Replace one-shot iterators (opt-in) before they are validated
             if validate and materialize_iterator_arguments(bound, iterable_names):
                 args, kwargs = bound.args, bound.kwargs
 
-            # 5.3.1 Validate arguments against parameter rules
+            # 8.3.1 Validate arguments against parameter rules
             if validate:
                 for name, value in bound.arguments.items():
                     rule = compiled.get(name)
                     if rule is not None:
                         rule.validate(value, value_name=name, context=context)
 
-            # 5.4 Execute target async function
+            # 8.4 Execute target async function
             result = await raw_func(*args, **kwargs)
 
-            # 5.5 Validate return value if requested
+            # 8.5 Validate return value if requested
             if validate and return_rule is not None:
                 return_rule.validate(result, value_name="return value", context=context)
 
-            # 5.6 Return validated result
+            # 8.6 Return validated result
             return result
 
-        # 5.7 Mark wrapper for future unwrap inspection
-        async_wrapper._is_validate_call_wrapper = True  # type: ignore[attr-defined]
+        # 8.7 Mark wrapper for future unwrap inspection — the marker points at the
+        #     wrapper itself, so a copy made by a foreign `functools.wraps` is recognizable
+        async_wrapper._is_validate_call_wrapper = async_wrapper  # type: ignore[attr-defined]
         return async_wrapper
 
-    # 6. Plain synchronous wrapper
+    # 9. Plain synchronous wrapper
     @functools.wraps(raw_func)
-    def sync_wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+    def sync_wrapper(
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> R:
 
-        # 6.1 Rules (cached after the first call)
+        # 9.1 Rules (cached after the first call)
         compiled, return_rule, iterable_names = get_state()
 
-        # 6.2 Bind call arguments to signature — partially on purpose: a parameter
+        # 9.2 Bind call arguments to signature — partially on purpose: a parameter
         #     whose default is `inspect.Parameter.empty` looks required to `inspect`,
         #     so a strict bind would reject a call that omits it. A really missing
         #     argument is reported by the function itself when it is called.
@@ -202,29 +239,29 @@ def validate_call(
         bound.apply_defaults()
         validate = should_validate(bound, has_bypass=has_bypass)
 
-        # 6.3 Replace one-shot iterators (opt-in) before they are validated
+        # 9.3 Replace one-shot iterators (opt-in) before they are validated
         if validate and materialize_iterator_arguments(bound, iterable_names):
             args, kwargs = bound.args, bound.kwargs
 
-        # 6.3.1 Validate arguments against parameter rules
+        # 9.3.1 Validate arguments against parameter rules
         if validate:
             for name, value in bound.arguments.items():
                 rule = compiled.get(name)
                 if rule is not None:
                     rule.validate(value, value_name=name, context=context)
 
-        # 6.4 Execute target function
+        # 9.4 Execute target function
         result = raw_func(*args, **kwargs)
 
-        # 6.5 Validate return value if requested
+        # 9.5 Validate return value if requested
         if validate and return_rule is not None:
             return_rule.validate(result, value_name="return value", context=context)
 
-        # 6.6 Return validated result
+        # 9.6 Return validated result
         return result
 
-    # 6.7 Mark wrapper for future unwrap inspection
-    sync_wrapper._is_validate_call_wrapper = True  # type: ignore[attr-defined]
+    # 9.7 Mark wrapper for future unwrap inspection (see 8.7)
+    sync_wrapper._is_validate_call_wrapper = sync_wrapper  # type: ignore[attr-defined]
     return sync_wrapper
 
 
@@ -351,10 +388,16 @@ decision belongs to the function being decorated, not to this decorator.
 
 ## 9. Selective Wrapper Marker (`_is_validate_call_wrapper`)
 
-Both returned wrappers attach `_is_validate_call_wrapper = True`.
-This explicit marker enables `unwrap_validate_call` to surgically identify and
-peel away prior `@validate_call` layers without stripping away arbitrary user
-decorators (such as `@cache` or `@retry`).
+Both returned wrappers attach `_is_validate_call_wrapper`, set to **the wrapper
+itself**. This explicit marker enables `unwrap_validate_call` to surgically
+identify and peel away prior `@validate_call` layers without stripping away
+arbitrary user decorators (such as `@cache` or `@retry`).
+
+Why a reference and not `True`: `functools.wraps` copies the wrapped function's
+`__dict__`, so a user decorator written with `wraps` would carry a copied `True`
+and be mistaken for a validate_call layer. A copied reference still points at the
+*inner* wrapper, so "marker is this layer" separates a real layer from a copy
+(see unwrap_validate_call, section 4).
 
 ---
 
@@ -408,4 +451,29 @@ are already objects are never touched, so existing code behaves as before.
 * **Still missing at the first call** is reported by
   raise_unresolvable_annotation (a class defined inside another function, a name
   imported only under TYPE_CHECKING, a typo).
+
+---
+
+## 12. The Decorator Validates Its Own Arguments
+
+A validation library that silently accepts wrong options defeats its own purpose, so
+every option is checked when the decorator is applied (verify_flag_options,
+verify_decorator_options; both raise ParamError):
+
+* **Flags** (`check_return`, `materialize_iterators`) must be real bools. `"no"` is
+  truthy and used to switch the option ON. Checked first, even before `func` is known,
+  so `@validate_call(check_return="yes")` fails on its own line.
+* **`func`** must be callable (`validate_call(42)` used to end in a bare `TypeError`
+  from `inspect.signature`).
+* **`check`** must be a tuple / list / set / frozenset of strings. A plain string is
+  rejected: the filter is `name in check`, which on a string is a substring test.
+* **`overrides`** must be a dict of `str -> Rule | callable`.
+* **Names** in `check` and `overrides` must be parameters of the function. A typo used
+  to disable the check without a word. The error suggests the closest real name.
+* **An override for a parameter `check` leaves out** is an error — it could never run.
+
+The price: one `overrides` dict can no longer be shared by functions that do not all have
+its names; `override_rules(...)` per function is the way. Everything is checked before a
+single rule is built, from the plain signature, so none of it depends on annotation
+resolution (section 11).
 """

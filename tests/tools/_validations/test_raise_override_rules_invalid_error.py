@@ -1,8 +1,10 @@
+from typing import Any
 import pytest
 # Test tools
 from simplibs.exception.testing import assert_exception_function
 # Tested function and exception
 from simplibs.exception import ParamError
+from simplibs.validate.exceptions import SimplibsValidateError
 from simplibs.validate.tools._validations import (
     raise_override_rules_invalid_error,
 )
@@ -18,13 +20,11 @@ from simplibs.validate.tools._validations import (
     ],
 )
 def test_raise_override_rules_invalid_error_contract(
-    subtests,
-    name,
-    rule,
+    subtests: Any,
+    name: Any,
+    rule: Any,
 ) -> None:
-    """Verify that raise_override_rules_invalid_error raises ParamError wrapping ValueError for invalid override rule values."""
-
-    assert_exception_function(
+    exc = assert_exception_function(
         subtests,
         raise_override_rules_invalid_error,
         invalid_params=(name, rule),
@@ -42,6 +42,8 @@ def test_raise_override_rules_invalid_error_contract(
             "Example with Rule: override_rules(age=greater_than(0))",
             "Example with callable: override_rules(age=lambda v: v > 0)",
         ),
-        exception=ValueError,
+        exception=(SimplibsValidateError, ValueError),
         verbose=False,
     )
+
+    assert isinstance(exc, ValueError)

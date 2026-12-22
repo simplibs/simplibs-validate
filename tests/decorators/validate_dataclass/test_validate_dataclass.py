@@ -11,8 +11,6 @@ from simplibs.validate.decorators.validate_dataclass import validate_dataclass
 # ============================================================================
 
 def test_validate_dataclass_bare_success() -> None:
-    """Verify bare @validate_dataclass validates instance construction arguments."""
-
     @validate_dataclass
     @dataclass
     class User:
@@ -25,8 +23,6 @@ def test_validate_dataclass_bare_success() -> None:
 
 
 def test_validate_dataclass_bare_failure() -> None:
-    """Verify bare @validate_dataclass raises ValidationError on type mismatch."""
-
     @validate_dataclass
     @dataclass
     class User:
@@ -38,8 +34,6 @@ def test_validate_dataclass_bare_failure() -> None:
 
 
 def test_validate_dataclass_order_check_raises_param_error() -> None:
-    """Verify ParamError is raised at decoration time if applied to a non-dataclass."""
-
     with pytest.raises(ParamError) as exc_info:
 
         @validate_dataclass
@@ -54,8 +48,6 @@ def test_validate_dataclass_order_check_raises_param_error() -> None:
 # ============================================================================
 
 def test_validate_dataclass_with_check_filter() -> None:
-    """Verify check restricts validation to specified fields only."""
-
     @validate_dataclass(check=("name",))
     @dataclass
     class Config:
@@ -72,8 +64,6 @@ def test_validate_dataclass_with_check_filter() -> None:
 
 
 def test_validate_dataclass_with_overrides() -> None:
-    """Verify overrides add custom predicates to fields."""
-
     @validate_dataclass(overrides={"age": lambda x: x >= 18})
     @dataclass
     class Account:
@@ -92,8 +82,6 @@ def test_validate_dataclass_with_overrides() -> None:
 # ============================================================================
 
 def test_validate_dataclass_frozen_dataclass() -> None:
-    """Verify validation applies before field assignment on frozen dataclasses."""
-
     @validate_dataclass
     @dataclass(frozen=True)
     class ImmutablePoint:
@@ -109,8 +97,6 @@ def test_validate_dataclass_frozen_dataclass() -> None:
 
 
 def test_validate_dataclass_prevents_double_wrapping() -> None:
-    """Verify that applying @validate_dataclass twice unwraps previous wrapper layers."""
-
     @validate_dataclass
     @validate_dataclass
     @dataclass
@@ -126,12 +112,10 @@ def test_validate_dataclass_prevents_double_wrapping() -> None:
         User("Alice", "thirty")
 
     # Ověříme, že __init__ má správně nastavený indikátor wrapperu
-    assert getattr(User.__init__, "_is_validate_dataclass_wrapper", False) is True
+    assert getattr(User.__init__, "_is_validate_dataclass_wrapper", False) is User.__init__
 
 
 def test_validate_dataclass_marker_without_wrapped_reference_is_still_handled() -> None:
-    """Verify a wrapper that carries the marker but lost its __wrapped__ link does not hang the unwrap loop."""
-
     @validate_dataclass
     @dataclass
     class User:
@@ -154,8 +138,6 @@ def test_validate_dataclass_marker_without_wrapped_reference_is_still_handled() 
 # ============================================================================
 
 def test_validate_dataclass_empty_default_field_can_be_omitted() -> None:
-    """Verify a field defaulting to `inspect.Parameter.empty` can be left out of the constructor call."""
-
     @validate_dataclass
     @dataclass
     class Slot:
@@ -169,8 +151,6 @@ def test_validate_dataclass_empty_default_field_can_be_omitted() -> None:
 
 
 def test_validate_dataclass_empty_default_field_can_be_given() -> None:
-    """Verify such a field still receives the value that was passed."""
-
     @validate_dataclass
     @dataclass
     class Slot:
@@ -181,8 +161,6 @@ def test_validate_dataclass_empty_default_field_can_be_given() -> None:
 
 
 def test_validate_dataclass_empty_default_keyword_only_field_can_be_omitted() -> None:
-    """Verify the same for a keyword-only dataclass."""
-
     @validate_dataclass
     @dataclass(kw_only=True)
     class Slot:
@@ -195,8 +173,6 @@ def test_validate_dataclass_empty_default_keyword_only_field_can_be_omitted() ->
 
 
 def test_validate_dataclass_empty_default_other_fields_are_still_validated() -> None:
-    """Verify omitting an `empty`-default field does not switch validation off for the rest."""
-
     @validate_dataclass
     @dataclass
     class Slot:
@@ -208,8 +184,6 @@ def test_validate_dataclass_empty_default_other_fields_are_still_validated() -> 
 
 
 def test_validate_dataclass_missing_required_field_is_still_a_type_error() -> None:
-    """Verify a really missing field still raises TypeError, now from the original __init__."""
-
     @validate_dataclass
     @dataclass
     class User:
@@ -221,8 +195,6 @@ def test_validate_dataclass_missing_required_field_is_still_a_type_error() -> No
 
 
 def test_validate_dataclass_too_many_arguments_is_still_a_type_error() -> None:
-    """Verify surplus positional arguments are still rejected."""
-
     @validate_dataclass
     @dataclass
     class User:
@@ -231,3 +203,137 @@ def test_validate_dataclass_too_many_arguments_is_still_a_type_error() -> None:
 
     with pytest.raises(TypeError):
         User("Alice", 30, 1)
+
+
+# ============================================================================
+# default_factory, InitVar, input checks, foreign decorators
+# ============================================================================
+
+def test_validate_dataclass_default_factory_omitted_is_not_validated() -> None:
+    from dataclasses import field
+
+    @validate_dataclass
+    @dataclass
+    class Basket:
+        owner: str
+        items: list = field(default_factory=list)
+        tags: dict[str, int] = field(default_factory=dict)
+
+    basket = Basket("Alice")
+
+    assert basket.items == []
+    assert basket.tags == {}
+
+
+def test_validate_dataclass_default_factory_explicit_value_is_validated() -> None:
+    from dataclasses import field
+
+    @validate_dataclass
+    @dataclass
+    class Basket:
+        items: list = field(default_factory=list)
+
+    assert Basket(items=[1]).items == [1]
+    with pytest.raises(ValidationError):
+        Basket(items="not a list")
+
+
+def test_validate_dataclass_plain_default_is_still_validated() -> None:
+    @validate_dataclass
+    @dataclass
+    class Broken:
+        count: int = "zero"  # type: ignore[assignment]
+
+    with pytest.raises(ValidationError):
+        Broken()
+
+
+def test_validate_dataclass_initvar_is_validated_as_its_type() -> None:
+    from dataclasses import InitVar
+
+    @validate_dataclass
+    @dataclass
+    class Scaled:
+        value: int
+        scale: InitVar[int] = 1
+
+        def __post_init__(self, scale: int) -> None:
+            self.value *= scale
+
+    assert Scaled(2, 3).value == 6
+    assert Scaled(2).value == 2
+    with pytest.raises(ValidationError):
+        Scaled(2, "three")
+
+
+@pytest.mark.parametrize(
+    ("options", "error_name"),
+    [
+        ({"check": ("nmae",)}, "DECORATOR_UNKNOWN_PARAMETER_ERROR"),
+        ({"overrides": {"nmae": lambda v: True}}, "DECORATOR_UNKNOWN_PARAMETER_ERROR"),
+        ({"check": ("name",), "overrides": {"age": lambda v: True}}, "DECORATOR_OVERRIDE_EXCLUDED_ERROR"),
+        ({"check": "name"}, "DECORATOR_INVALID_CHECK_ERROR"),
+        ({"overrides": [1]}, "DECORATOR_INVALID_OVERRIDES_ERROR"),
+    ],
+)
+def test_validate_dataclass_rejects_wrong_options_at_decoration(options: Any, error_name: Any) -> None:
+    @dataclass
+    class Person:
+        name: str
+        age: int
+
+    with pytest.raises(ParamError) as info:
+        validate_dataclass(Person, **options)
+
+    assert info.value.error_name == error_name
+
+
+def test_validate_dataclass_accepts_check_as_list() -> None:
+    @validate_dataclass(check=["name"])
+    @dataclass
+    class Person:
+        name: str
+        age: int
+
+    assert Person("Alice", "unchecked").age == "unchecked"
+
+
+def test_validate_dataclass_reapplied_does_not_stack_validators() -> None:
+    calls: list[str] = []
+
+    @dataclass
+    class Item:
+        name: str
+
+    validate_dataclass(Item)
+    first = Item.__init__
+    validate_dataclass(Item)
+
+    assert Item.__init__.__wrapped__ is first.__wrapped__
+    assert Item.__init__._is_validate_dataclass_wrapper is Item.__init__
+
+
+def test_validate_dataclass_keeps_a_foreign_decorator_on_init() -> None:
+    import functools
+
+    calls: list[int] = []
+
+    @validate_dataclass
+    @dataclass
+    class Item:
+        name: str
+
+    original = Item.__init__
+
+    @functools.wraps(original)
+    def foreign(self, *args, **kwargs):
+        calls.append(1)
+        return original(self, *args, **kwargs)
+
+    Item.__init__ = foreign
+    validate_dataclass(Item)
+
+    Item("ok")
+    assert calls == [1]
+    with pytest.raises(ValidationError):
+        Item(5)

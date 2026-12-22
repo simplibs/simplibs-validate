@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-22
+
+### 🔄 Changed
+
+* **Breaking — the options of the decorators are validated when the decorator is applied.** A misspelled name in `check` or `overrides`, a `check` that is a plain string, an override for a parameter that `check` leaves out, a flag (`check_return`, `materialize_iterators`) that is not a `bool` and `validate_call(<something not callable>)` now raise `ParamError`; they used to be accepted and silently did nothing. Applies to `validate_call` and `validate_dataclass`; the error suggests the closest real name.
+* **Breaking — `container_rule(has_item=None)` and `validate_container(has_item=None)` now require the container to hold `None`.** `has_item` defaults to the `UNSET` sentinel, as `has_key` of `mapping_rule` already did; `None` used to mean "no constraint". Leave the argument out to add no constraint.
+* **`mapping_rule` and `validate_mapping` accept any `collections.abc.Mapping`**, not only a `dict`: `MappingProxyType`, `ChainMap`, `UserDict` and `os.environ` pass now. Everything that passed before still passes; the validated value is a `Mapping`, not necessarily a `dict`.
+* **`log_this(exclude=...)` is validated when the decorator is applied.** It must be a tuple, list, set or frozenset of strings (a plain string used to be matched as a substring), and for a function without `**kwargs` a name that is not a parameter is an error instead of masking nothing.
+* **`log_this` shows a dict in insertion order**, not sorted; `reprlib` sorted the keys only when they could be compared, so the order in the log depended on the key types.
+* **Wrapper markers refer to their own wrapper.** `_is_validate_call_wrapper`, `_is_validate_dataclass_wrapper` and `_is_log_this_wrapper` point at the wrapper itself instead of being `True`, so a decorator written with `functools.wraps` that sits between two layers is no longer peeled off with them; the arguments are then validated by both layers.
+* **Dependencies** are raised to the newest versions: `simplibs-exception>=1.3.0`, `simplibs-sentinels>=1.0.0`, `simplibs-rules>=1.0.0`. With `simplibs-rules` 1.0.0 an annotation `-> None` is accepted by `check_return=True`.
+* **`assert_type_contract` and the rule contract it runs require custom rules to carry `SimplibsRulesError`** (a requirement of `simplibs-rules` 1.0.0); rules composed of the atomic rules already do.
+
+### ✨ Added
+
+#### Exceptions
+
+* `SimplibsValidateError` — an empty marker (inherits only from `Exception`) in the new `exceptions/` sub-package, exported from the root; every error card the library raises is `exception=(SimplibsValidateError, <TypeError | ValueError>)`, so it can be caught as the card, as the builtin or as the marker
+* Error names: `VALIDATE_CALL_NOT_CALLABLE_ERROR`, `VALIDATE_CALL_INVALID_FLAG_ERROR`, `DECORATOR_INVALID_CHECK_ERROR`, `DECORATOR_INVALID_OVERRIDES_ERROR`, `DECORATOR_UNKNOWN_PARAMETER_ERROR`, `DECORATOR_OVERRIDE_EXCLUDED_ERROR`, `LOG_THIS_INVALID_EXCLUDE_ERROR`, `LOG_THIS_UNKNOWN_EXCLUDE_NAME_ERROR`
+
+#### Documentation
+
+* `docs/README_VALIDATE.md` (the entry point), `docs/README_EXCEPTIONS.md` (the marker and how to catch it) and `docs/validators/README_VALIDATORS.md` (what the eight validators have in common)
+
+### 🐛 Fixed
+
+* **`log_this` no longer writes a secret passed through `**kwargs` to the log.** `login(password="x")` on `def login(**credentials)` was logged in plain text because only parameter names were matched; the keys of the collected dict are masked too (`credentials={'password': ***}`), on a copy.
+* **`validate_dataclass` accepts a field with `field(default_factory=...)` that the caller leaves out.** It used to reject the dataclass because the internal `<factory>` marker was validated as a value.
+* **`validate_dataclass` accepts `InitVar[T]` fields**, validated as `T`; the decorator used to fail on the unsupported annotation.
+
+### 📋 Improved
+
+* **Documentation:** the main `README.md` follows the structure of the guide and lists every error name; the helper READMEs are updated for all of the above; the testing READMEs are named after their functions (`README_ASSERT_TYPE_CONTRACT.md`, ...) and `README_VALIDATE_STRING.md` is now `README_VALIDATE_STR.md`; the docstrings say that `length` together with `min_length` / `max_length` raises `ParamError` instead of being ignored
+* **Tests:** the raiser tests pin the whole error card, the origin of every error is checked by a test, the structure of the package and its public names are tested, and the coverage is measured on the right package with `fail_under = 100`
+
+---
+
 ## [0.4.2] - 2026-11-18
 
 ### 🔄 Changed

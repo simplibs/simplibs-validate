@@ -39,7 +39,6 @@ def unannotated_variadic_func(*args, **kwargs):
 # ============================================================================
 
 def test_compile_parameter_rules_annotated_parameters() -> None:
-    """Verify rules are compiled for annotated parameters and bypass parameter is skipped."""
     sig = inspect.signature(sample_func)
     compiled = compile_parameter_rules(sample_func, sig, check=None, overrides={})
 
@@ -51,7 +50,6 @@ def test_compile_parameter_rules_annotated_parameters() -> None:
 
 
 def test_compile_parameter_rules_with_check_filter() -> None:
-    """Verify check filter restricts compilation to specified parameters only."""
     sig = inspect.signature(sample_func)
     compiled = compile_parameter_rules(sample_func, sig, check=("a",), overrides={})
 
@@ -60,7 +58,6 @@ def test_compile_parameter_rules_with_check_filter() -> None:
 
 
 def test_compile_parameter_rules_with_overrides() -> None:
-    """Verify overrides combine with existing annotations via AllOf and wrap plain callables."""
     sig = inspect.signature(sample_func)
     override_rule = greater_than(0)
     custom_pred = lambda x: x > 0
@@ -81,7 +78,6 @@ def test_compile_parameter_rules_with_overrides() -> None:
 
 
 def test_compile_parameter_rules_raises_on_checked_param_without_rule() -> None:
-    """Verify ParamError is raised when check filter names a parameter without annotation or override."""
     sig = inspect.signature(unannotated_func)
 
     with pytest.raises(ParamError) as exc_info:
@@ -91,7 +87,6 @@ def test_compile_parameter_rules_raises_on_checked_param_without_rule() -> None:
 
 
 def test_compile_parameter_rules_regular_parameter_rule_describes_the_value_itself() -> None:
-    """Verify a regular parameter keeps its annotation as-is (no collection wrapping)."""
     sig = inspect.signature(variadic_func)
     compiled = compile_parameter_rules(variadic_func, sig, check=None, overrides={})
 
@@ -105,7 +100,6 @@ def test_compile_parameter_rules_regular_parameter_rule_describes_the_value_itse
 # ============================================================================
 
 def test_compile_parameter_rules_var_positional_annotation_describes_each_item() -> None:
-    """Verify `*args: int` compiles to a rule that accepts a tuple of ints."""
     sig = inspect.signature(variadic_func)
     compiled = compile_parameter_rules(variadic_func, sig, check=None, overrides={})
 
@@ -116,7 +110,6 @@ def test_compile_parameter_rules_var_positional_annotation_describes_each_item()
 
 
 def test_compile_parameter_rules_var_positional_rejects_non_tuple() -> None:
-    """Verify the compiled `*args` rule describes a tuple, not a bare item."""
     sig = inspect.signature(variadic_func)
     compiled = compile_parameter_rules(variadic_func, sig, check=None, overrides={})
 
@@ -124,7 +117,6 @@ def test_compile_parameter_rules_var_positional_rejects_non_tuple() -> None:
 
 
 def test_compile_parameter_rules_var_keyword_annotation_describes_each_value() -> None:
-    """Verify `**kwargs: str` compiles to a rule that accepts a dict of strings."""
     sig = inspect.signature(variadic_func)
     compiled = compile_parameter_rules(variadic_func, sig, check=None, overrides={})
 
@@ -135,7 +127,6 @@ def test_compile_parameter_rules_var_keyword_annotation_describes_each_value() -
 
 
 def test_compile_parameter_rules_var_positional_with_union_annotation() -> None:
-    """Verify a union annotation is applied to every item of `*args`."""
     sig = inspect.signature(variadic_union_func)
     compiled = compile_parameter_rules(variadic_union_func, sig, check=None, overrides={})
 
@@ -145,7 +136,6 @@ def test_compile_parameter_rules_var_positional_with_union_annotation() -> None:
 
 
 def test_compile_parameter_rules_var_positional_override_applies_to_whole_tuple() -> None:
-    """Verify an override on `*args` sees the whole tuple and combines via AllOf."""
     sig = inspect.signature(variadic_func)
     compiled = compile_parameter_rules(
         variadic_func,
@@ -161,7 +151,6 @@ def test_compile_parameter_rules_var_positional_override_applies_to_whole_tuple(
 
 
 def test_compile_parameter_rules_unannotated_variadic_parameters_are_skipped() -> None:
-    """Verify unannotated `*args` / `**kwargs` get no rule."""
     sig = inspect.signature(unannotated_variadic_func)
     compiled = compile_parameter_rules(unannotated_variadic_func, sig, check=None, overrides={})
 
@@ -170,7 +159,6 @@ def test_compile_parameter_rules_unannotated_variadic_parameters_are_skipped() -
 
 
 def test_compile_parameter_rules_checked_unannotated_variadic_raises() -> None:
-    """Verify naming an unannotated `*args` in check without an override raises ParamError."""
     sig = inspect.signature(unannotated_variadic_func)
 
     with pytest.raises(ParamError) as exc_info:

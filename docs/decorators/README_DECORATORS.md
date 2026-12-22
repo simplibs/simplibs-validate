@@ -1,12 +1,19 @@
-# 📄 `tools` — Decorators & Helpers for Everyday Use
+# 🎀 `validate/decorators` — Validation Built Into the Definition
 
-The `tools` package is where `simplibs-validate`'s lower-level building blocks
-(`Rule`, `IsTyping`, `build_typing_rule`) turn into things you actually reach for in
-day-to-day code: decorators that validate a function's arguments automatically, a
-decorator that gives any function structured logging, and two small helpers for
-building the inputs those decorators expect. Unlike the `rules/` documentation, this
-page describes *what each tool does and why*, not their internal code — these are
-composition and convenience layers, not new validation mechanisms of their own.
+The three decorators of the library. `validate_call` and `validate_dataclass` validate a function or a dataclass from its own
+type annotations, and `log_this` logs a call without imposing any logging configuration. They are independent of one another:
+`log_this` observes and records, it never checks or enforces anything.
+
+```python
+from simplibs.validate import log_this, validate_call, validate_dataclass
+```
+
+## A note on the options being validated
+
+A validation library should not accept a wrong setting in silence, so the options of the decorators are checked **when the decorator is
+applied**: `check`, `overrides`, `exclude` and the flags must have the right shape, every name must belong to a real parameter, and an
+override for a parameter that `check` leaves out is refused. A misspelled name is therefore an error at import time, not a check that
+never runs. The errors are listed at the end of this page.
 
 ---
 
@@ -15,8 +22,9 @@ composition and convenience layers, not new validation mechanisms of their own.
 * [`validate_call`](#validate_call)
 * [`validate_dataclass`](#validate_dataclass)
 * [`log_this`](#log_this)
+* [Errors of this package](#errors-of-this-package)
 
-[⬅️ Back to main README](../../README.md#-tools)
+[⬅️ Back to main README](../../README.md#-decorators--validation-built-into-the-definition)
 
 ---
 
@@ -85,6 +93,13 @@ keyword arguments (`@validate_call(check=..., overrides=..., check_return=..., m
 both forms produce a function whose full original signature (parameter names, types,
 return type) remains visible to IDEs and type checkers, not a generic
 `(*args, **kwargs)`.
+
+**The options are checked when the decorator is applied.** `check` must be a tuple, list, set or frozenset of names (a plain string is
+refused: it would be searched as a text), and `overrides` must be a dict of names to rules or predicates. `check_return` and
+`materialize_iterators` must be real bools: a text such as `"no"` is truthy and used to switch the option on. Every name in `check` and in
+`overrides` must be a parameter of the function, and a misspelled one is an error that suggests the closest real name instead of a check that
+silently never runs. An override for a parameter that `check` leaves out is an error too, because it could never run, and
+`validate_call(42)` (something that is not callable) is refused with a clear error.
 
 **Selective validation with `check`.** By default every annotated parameter is
 validated. Passing `check=("x", "y")` restricts validation to just those named
@@ -161,6 +176,12 @@ per-parameter compiler `validate_call` uses is reused unchanged. `check` and
 `overrides` work exactly as they do for `validate_call`, scoped to field names instead
 of parameter names.
 
+**`default_factory` and `InitVar`.** A field declared with `field(default_factory=...)` that the caller leaves out is not validated: the
+generated `__init__` still holds an internal marker for it and builds the real value only afterwards. A value the caller does pass is
+validated like any other, and an ordinary default (`count: int = "zero"`) is a real value and is validated too. A field annotated
+`InitVar[T]` is an argument of `__init__` that is never stored, and it is validated as `T`. The same input checks as in `validate_call`
+apply to `check` and `overrides`.
+
 **String annotations and forward references** work as in `validate_call`: with
 `from __future__ import annotations`, or when a field is typed with the class itself
 (`parent: Node | None`) or with a class defined further down, the rules are built when the
@@ -219,7 +240,7 @@ any other level) explicitly if you want these visible by default.
 **Large values are shortened by default.** A decorated function that receives or returns
 a big collection — say a list of 50 000 paths — would otherwise write all of it into the
 log on every call. `log_this` therefore shows at most 10 items per container (nested ones
-included) and states the total, e.g. `[PosixPath('a.py'), PosixPath('b.py'), ...] (48213 items)`;
+included; a dict keeps the order of its items) and states the total, e.g. `[PosixPath('a.py'), PosixPath('b.py'), ...] (48213 items)`;
 very long strings and objects are cut at 200 characters, so ordinary values such as paths
 or short strings are never touched. The decorated function's real arguments and return
 value are never modified — only what is written to the log. Use `max_items` to change the
@@ -230,9 +251,13 @@ limit, or `max_items=None` to log everything.
 nothing: no argument binding, no `repr`. The call signature for a failure record is built
 only when the call actually raises, and describes the arguments as they are at that moment.
 
-**What you can adjust.** `exclude` masks named parameters (replacing their value with
+**What you can adjust.** `exclude` (a tuple or list of names) masks named parameters (replacing their value with
 `***` in the logged call signature) — the one setting genuinely worth knowing about
-for anything touching secrets or credentials; a masked value is never even rendered.
+for anything touching secrets or credentials; a masked value is never even rendered. It reaches into `**kwargs` as well:
+`login(password="x")` on `def login(**credentials)` is logged as `credentials={'password': ***}`, on a copy, so the caller's dict is never
+touched. Only the top level of `**kwargs` is searched; a secret nested deeper needs `log_result=False` or a masked parameter. For a function
+without `**kwargs` a name that is not a parameter is an error when the decorator is applied (a misspelled name would mask nothing), and a
+plain string is refused.
 `max_items` (default `10`) limits how many items of a container are shown in arguments and
 result, `None` disables the limit. `log_result=False` omits the return value from the
 success record, useful when it is sensitive, without losing the timing information.
@@ -246,6 +271,27 @@ decorated functions sharing one logger.
 logged result reflect the function's real execution, not an instantaneous, empty
 measurement.
 
+### Errors of this package
+
+| Error name | Class | Wraps | Raised when |
+|------------|-------|-------|-------------|
+| `VALIDATE_CALL_NOT_CALLABLE_ERROR` | `ParamError` | `TypeError` | `validate_call` is applied to something that is not callable |
+| `VALIDATE_CALL_INVALID_FLAG_ERROR` | `ParamError` | `TypeError` | `check_return` or `materialize_iterators` is not a real `bool` |
+| `VALIDATE_CALL_NO_RULE_FOR_PARAM_ERROR` | `ParamError` | `ValueError` | A parameter named in `check` has neither an annotation nor an override |
+| `VALIDATE_CALL_NO_RULE_FOR_RETURN_ERROR` | `ParamError` | `ValueError` | `check_return=True` is set but the function has no return annotation |
+| `VALIDATE_CALL_NO_ITERABLE_PARAM_ERROR` | `ParamError` | `ValueError` | `materialize_iterators=True` is set but no validated parameter is annotated `Iterable[T]` |
+| `VALIDATE_CALL_UNRESOLVABLE_ANNOTATION_ERROR` | `ParamError` | `TypeError` | A string annotation cannot be evaluated when the function is first called |
+| `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR` | `ParamError` | `TypeError` | `validate_dataclass` is applied to a class that is not a dataclass |
+| `DECORATOR_INVALID_CHECK_ERROR` | `ParamError` | `TypeError` | `check` is not a tuple, list, set or frozenset of strings (both decorators) |
+| `DECORATOR_INVALID_OVERRIDES_ERROR` | `ParamError` | `TypeError` | `overrides` is not a dict of names to rules or predicates (both decorators) |
+| `DECORATOR_UNKNOWN_PARAMETER_ERROR` | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist (both decorators) |
+| `DECORATOR_OVERRIDE_EXCLUDED_ERROR` | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out (both decorators) |
+| `LOG_THIS_INVALID_EXCLUDE_ERROR` | `ParamError` | `TypeError` | `exclude` is not a tuple, list, set or frozenset of strings |
+| `LOG_THIS_UNKNOWN_EXCLUDE_NAME_ERROR` | `ParamError` | `ValueError` | `exclude` names a parameter that does not exist (a function without `**kwargs`) |
+| `LOG_THIS_INVALID_MAX_ITEMS_ERROR` | `ParamError` | `ValueError` | `max_items` is neither `None` nor a positive `int` |
+
+Every one of them also carries the marker `SimplibsValidateError`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#-tools)
+[⬅️ Back to main README](../../README.md#-decorators--validation-built-into-the-definition)

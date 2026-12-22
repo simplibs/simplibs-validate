@@ -30,15 +30,18 @@ def lazy_signature_state(
             still missing on that first call.
     """
 
+    # 1. Build now when every annotation resolves, otherwise postpone and leave a marker
     signature = resolve_signature(func)
     state: Any = build(signature) if signature is not None else _PENDING
 
+    # 2. The getter builds on the first call when the build was postponed, then caches
     def get_state() -> T:
         nonlocal state
         if state is _PENDING:
             state = build(resolve_signature(func, strict=True))
         return state
 
+    # 3. Hand the getter out
     return get_state
 
 

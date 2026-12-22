@@ -1,5 +1,4 @@
-"""Tests for the main validate() orchestrator function."""
-
+from typing import Any
 import pytest
 from simplibs.exception import ValidationError
 from simplibs.rules.base_class import Rule
@@ -42,8 +41,7 @@ class DummyFailRule(Rule):
 # 1. EVALUATION FOR RULE INSTANCES (Delegation to Rule.validate)
 # ==============================================================================
 
-def test_validate_rule_success(subtests) -> None:
-    """Verify successful validation when passing a Rule instance."""
+def test_validate_rule_success(subtests: Any) -> None:
     rule = DummyPassRule()
 
     with subtests.test("default_return_true"):
@@ -54,13 +52,11 @@ def test_validate_rule_success(subtests) -> None:
 
 
 def test_validate_rule_failure_returns_bool() -> None:
-    """Verify that the orchestrator returns False for a failed Rule when return_bool=True."""
     rule = DummyFailRule()
     assert validate(100, rule, return_bool=True) is False
 
 
 def test_validate_rule_failure_raises_custom_exception() -> None:
-    """Verify that the orchestrator fully delegates exception creation to rule.build_exception."""
     rule = DummyFailRule()
     with pytest.raises(ValueError, match="Custom Rule Exception for param_x \\[test_ctx\\] with 'invalid'"):
         validate("invalid", rule, value_name="param_x", context="test_ctx")
@@ -70,8 +66,7 @@ def test_validate_rule_failure_raises_custom_exception() -> None:
 # 2. EVALUATION FOR PLAIN CALLABLES AND LAMBDAS
 # ==============================================================================
 
-def test_validate_callable_success(subtests) -> None:
-    """Verify correct evaluation for a plain function / lambda on success."""
+def test_validate_callable_success(subtests: Any) -> None:
     is_even = lambda x: x % 2 == 0
 
     with subtests.test("default_return_true"):
@@ -82,13 +77,11 @@ def test_validate_callable_success(subtests) -> None:
 
 
 def test_validate_callable_failure_returns_bool() -> None:
-    """Verify that a callable failure returns False when return_bool=True."""
     is_even = lambda x: x % 2 == 0
     assert validate(5, is_even, return_bool=True) is False
 
 
 def test_validate_callable_failure_raises_validate_error() -> None:
-    """Verify that callable failure constructs a structured ValidationError via build_validation_error."""
     is_even = lambda x: x % 2 == 0
 
     with pytest.raises(ValidationError) as exc_info:
@@ -101,7 +94,6 @@ def test_validate_callable_failure_raises_validate_error() -> None:
 
 
 def test_validate_callable_passthrough_exception() -> None:
-    """Verify that if a user callable raises an exception internally, the orchestrator propagates it."""
     def buggy_callable(x):
         raise AttributeError("Custom internal function error")
 

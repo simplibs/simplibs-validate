@@ -8,13 +8,11 @@ from simplibs.validate.tools import override_rules
 
 
 def test_override_rules_empty() -> None:
-    """Verify that calling override_rules with no kwargs returns an empty dictionary."""
     res = override_rules()
     assert res == {}
 
 
 def test_override_rules_with_rule_instances() -> None:
-    """Verify that override_rules keeps Rule instances as-is."""
     rule1 = is_integer
     rule2 = greater_than(0)
 
@@ -24,7 +22,6 @@ def test_override_rules_with_rule_instances() -> None:
 
 
 def test_override_rules_wraps_callable_in_user_rule() -> None:
-    """Verify that override_rules automatically wraps plain callables in UserRule instances."""
     custom_pred = lambda v: v > 0
 
     res = override_rules(param=custom_pred)
@@ -37,7 +34,6 @@ def test_override_rules_wraps_callable_in_user_rule() -> None:
 
 
 def test_override_rules_mixed_rules_and_callables() -> None:
-    """Verify that override_rules handles a mix of Rule instances and callable predicates."""
     rule = greater_than(10)
     custom_pred = lambda v: v % 2 == 0
 
@@ -48,7 +44,6 @@ def test_override_rules_mixed_rules_and_callables() -> None:
 
 
 def test_override_rules_invalid_value_error() -> None:
-    """Verify that calling override_rules with an invalid rule value raises ParamError."""
     with pytest.raises(ParamError) as exc_info:
         override_rules(param1=greater_than(0), param2="not_a_rule")
 

@@ -2,7 +2,12 @@ import functools
 import inspect
 import logging
 import time
-from typing import Callable, ParamSpec, TypeVar, overload
+from typing import (
+    Callable,
+    ParamSpec,
+    TypeVar,
+    overload,
+)
 # Inners
 from ._helpers import (
     build_repr_func,
@@ -12,6 +17,7 @@ from ._helpers import (
     log_start,
     log_success,
     unwrap_log_this,
+    verify_exclude,
 )
 # Annotations
 P = ParamSpec("P")
@@ -77,8 +83,13 @@ def log_this(
         level: Log level for the entry/success records. Defaults to
             DEBUG — a successful call is a debugging detail, not an
             application event, unless the caller says otherwise.
-        exclude: Parameter names masked (as "***") in the logged call
-            signature — for secrets that must never reach a log file.
+        exclude: A tuple (or list) of names masked (as "***") in the logged call
+            signature — for secrets that must never reach a log file. A name
+            matches a parameter, and also a key inside the dict a `**kwargs`
+            parameter collected (`login(password=...)` is masked as
+            `credentials={'password': ***}`). For a function without `**kwargs`
+            every name must be a parameter, otherwise a misspelled name would
+            mask nothing.
         log_result: If False, the return value is never included in the
             log record (entry/timing/exceptions are still logged).
         max_items: Maximum number of items shown per container in logged
@@ -96,8 +107,10 @@ def log_this(
         The wrapped function, logging on every call.
 
     Raises:
-        ParamError: If `max_items` is neither `None` nor a positive integer
-            (raised when the decorator is applied, not on first call).
+        ParamError: If `max_items` is neither `None` nor a positive integer, if
+            `exclude` is not a collection of names, or if it names something that
+            is not a parameter of a function without `**kwargs` (all raised when
+            the decorator is applied, not on first call).
     """
 
     # 1. Support both @log_this and @log_this(...) syntax forms
@@ -117,23 +130,30 @@ def log_this(
 
     # 3. Resolve function metadata, signature, logger and repr function once at decoration time
     signature = inspect.signature(raw_func)
+    masked = verify_exclude(raw_func, signature, exclude)
     context_info = get_context_info(raw_func)
     active_logger = logger or logging.getLogger(context_info["module"] or "unknown")
     func_name = context_info["name"]
     repr_func = build_repr_func(max_items)
 
     # 4. Shared by both wrappers: render the call signature of one concrete call
-    def render_call(args: tuple, kwargs: dict) -> str:
+    def render_call(
+        args: tuple,
+        kwargs: dict,
+    ) -> str:
         # Partial on purpose: a parameter whose default is `inspect.Parameter.empty` looks
         # required to `inspect`, so a strict bind would fail here, before the function runs
         bound = signature.bind_partial(*args, **kwargs)
         bound.apply_defaults()
-        return format_bound_arguments(bound, exclude=exclude, repr_func=repr_func)
+        return format_bound_arguments(bound, exclude=masked, repr_func=repr_func)
 
     # 5. Shared by both wrappers: render the signature for a failure record. Runs inside
     #    an `except` block, so it must never raise — a TypeError from a wrong call would
     #    otherwise replace the original exception.
-    def render_call_safely(args: tuple, kwargs: dict) -> str:
+    def render_call_safely(
+        args: tuple,
+        kwargs: dict,
+    ) -> str:
         try:
             return render_call(args, kwargs)
         except Exception:
@@ -144,7 +164,10 @@ def log_this(
     if inspect.iscoroutinefunction(raw_func):
 
         @functools.wraps(raw_func)
-        async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        async def async_wrapper(
+            *args: P.args,
+            **kwargs: P.kwargs,
+        ) -> R:
 
             # 6.1 Fast path — nothing would be logged, so format nothing
             log_on = active_logger.isEnabledFor(level)
@@ -177,13 +200,17 @@ def log_this(
             # 6.5 Return execution result
             return result
 
-        # 6.6 Mark wrapper for future unwrap inspection
-        async_wrapper._is_log_this_wrapper = True  # type: ignore[attr-defined]
+        # 6.6 Mark wrapper for future unwrap inspection — the marker points at the
+        #     wrapper itself, so a copy made by a foreign `functools.wraps` is recognizable
+        async_wrapper._is_log_this_wrapper = async_wrapper  # type: ignore[attr-defined]
         return async_wrapper
 
     # 7. Plain synchronous wrapper
     @functools.wraps(raw_func)
-    def sync_wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+    def sync_wrapper(
+        *args: P.args,
+        **kwargs: P.kwargs,
+    ) -> R:
 
         # 7.1 Fast path — nothing would be logged, so format nothing
         log_on = active_logger.isEnabledFor(level)
@@ -216,8 +243,8 @@ def log_this(
         # 7.5 Return execution result
         return result
 
-    # 7.6 Mark wrapper for future unwrap inspection
-    sync_wrapper._is_log_this_wrapper = True  # type: ignore[attr-defined]
+    # 7.6 Mark wrapper for future unwrap inspection (see 6.6)
+    sync_wrapper._is_log_this_wrapper = sync_wrapper  # type: ignore[attr-defined]
     return sync_wrapper
 
 
@@ -280,8 +307,11 @@ decorator's presence.
 
 Before wrapping, `log_this` invokes `unwrap_log_this` to peel away any prior
 `@log_this` wrapper layers, preventing duplicate log records or stacked timers.
-Both returned wrappers attach `_is_log_this_wrapper = True`, allowing clean,
-selective unwrapping without stripping third-party or user decorators.
+Both returned wrappers attach `_is_log_this_wrapper`, set to the wrapper itself,
+allowing clean, selective unwrapping without stripping third-party or user
+decorators. A reference rather than `True`, because `functools.wraps` copies a
+`True` onto a foreign decorator's wrapper, which would then be peeled off too
+(see unwrap_log_this, section 3).
 
 ---
 
@@ -355,4 +385,24 @@ default") is logged and runs instead of failing inside the decorator. The omitte
 parameter is simply not part of the logged call. A really missing argument is
 reported by the function itself — and logged as its failure — while too many
 arguments or an unknown keyword still make the bind raise `TypeError`.
+
+---
+
+## 11. `exclude` Is Checked, and It Reaches Into `**kwargs`
+
+`exclude` is the option whose mistakes leak data, so it is checked once, when the
+decorator is applied (verify_exclude), and the result is kept as a frozenset:
+
+* **Shape.** A tuple / list / set / frozenset of strings. A bare string used to be
+  matched as a *substring* (`exclude="password"` also masked a parameter `word`).
+* **Typos.** For a function without `**kwargs`, a name that is not a parameter raises
+  ParamError, with the closest real name suggested — `exclude=("pasword",)` used to
+  mask nothing and say nothing.
+* **`**kwargs`.** `login(password="x")` on `def login(**credentials)` binds one parameter,
+  `credentials`, so matching only parameter names hid nothing. The keys of that dict are
+  now matched too, and the value is masked inside a copy (format_bound_arguments, 1a).
+  Because a keyword the signature does not list is legitimate there, an unknown name
+  is not an error for such a function.
+* **Still the caller's job.** Secrets nested deeper in a value are not found by name;
+  `log_result=False` and masking the whole parameter remain the tools for those.
 """

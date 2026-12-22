@@ -1,4 +1,4 @@
-# 📄 `validate_str` — String Validation
+# 📄 `validate/validators/validate_str` — String Validation
 
 Validates that a value is a `str` against a broad set of content constraints. Built
 on top of `string_rule(...)`.
@@ -12,8 +12,8 @@ validate_str("user@example.com", contains="@", min_length=5)
 | Parameter          | Type                     | Default | Description                                                                 |
 |--------------------|---------------------------|---------|----------------------------------------------------------------------------------|
 | `value`            | `Any`                     | —       | The value being validated.                                                    |
-| `min_length`       | `int \| None`            | `None`  | Minimum allowed length. Ignored if `length` is also given.                    |
-| `max_length`       | `int \| None`            | `None`  | Maximum allowed length. Ignored if `length` is also given.                    |
+| `min_length`       | `int \| None`            | `None`  | Minimum allowed length. Conflicts with `length` (raises `ParamError`).                    |
+| `max_length`       | `int \| None`            | `None`  | Maximum allowed length. Conflicts with `length` (raises `ParamError`).                    |
 | `length`           | `int \| None`            | `None`  | Exact required length. Conflicts with `min_length`/`max_length`.              |
 | `starts_with`      | `str \| None`            | `None`  | Required prefix.                                                              |
 | `ends_with`        | `str \| None`            | `None`  | Required suffix.                                                              |
@@ -91,6 +91,12 @@ string, not an anchored full match), rather than the more generic `pattern`.
 add `IsBlank`/`NotBlank` respectively — this lets the rule express both "must be
 blank" and "must not be blank" without a separate parameter for each.
 
+## Errors
+
+`validate_str` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+`return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
+`ParamError` of `simplibs-rules`.
+
 ---
 
-[⬅️ Back to main README](../../README.md#2-specialized-validators)
+[⬆️ All validators](README_VALIDATORS.md) · [⬅️ Back to main README](../../README.md#-validators--ready-made-checks)
