@@ -2,6 +2,7 @@ from .validate_call import validate_call
 from ._helpers import (
     compile_parameter_rules,
     lazy_signature_state,
+    unwrap_validate_call,
     verify_decorator_options,
 )
 
@@ -21,11 +22,13 @@ and return value validation of synchronous and asynchronous functions.
 | `compile_parameter_rules`  | Function  | Re-exported for `validate_dataclass`, which compiles its fields the same way.        |
 | `lazy_signature_state`     | Function  | Re-exported for `validate_dataclass`: resolves annotations once, on first need.      |
 | `verify_decorator_options` | Function  | Re-exported for `validate_dataclass`: checks `check` and `overrides`.                |
+| `unwrap_validate_call`     | Function  | Re-exported for `unwrap_call_decorators`.                                           |
 | `_constants`               | Folder    | Constants shared by the helpers (the bypass parameter name); not exported.           |
 | `_helpers`                 | Folder    | Signature, annotation and rule helpers of the decorator; not exported.               |
 | `_validations`             | Folder    | Error raisers of the decorator; not exported.                                        |
 
 ## Layering & Design
-The three re-exports exist because a folder with a leading underscore may not be
-imported from outside its owner, and `validate_dataclass` needs these helpers.
+The re-exports exist because a folder with a leading underscore may not be
+imported from outside its owner, and `validate_dataclass` and `unwrap_call_decorators`
+need these helpers. None of them is public: the root does not export them.
 """

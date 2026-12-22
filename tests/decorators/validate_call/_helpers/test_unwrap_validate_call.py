@@ -127,3 +127,28 @@ def test_unwrap_validate_call_peels_own_layers_below_a_foreign_one() -> None:
     outer.__wrapped__ = foreign
 
     assert unwrap_validate_call(outer) is foreign
+
+
+def test_unwrap_validate_call_keeps_a_method_bound() -> None:
+    from simplibs.validate import validate_call
+
+    class Sample:
+        @validate_call
+        def method(self, data: int) -> int:
+            return data
+
+    obj = Sample()
+    result = unwrap_validate_call(obj.method)
+
+    assert result.__self__ is obj
+    assert result.__func__ is Sample.method.__wrapped__
+
+
+def test_unwrap_validate_call_returns_the_very_method_without_layers() -> None:
+    class Sample:
+        def method(self) -> None:
+            pass
+
+    bound = Sample().method
+
+    assert unwrap_validate_call(bound) is bound

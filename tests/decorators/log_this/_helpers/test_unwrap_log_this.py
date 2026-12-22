@@ -90,3 +90,28 @@ def test_unwrap_log_this_keeps_a_copied_marker() -> None:
 
     assert foreign._is_log_this_wrapper is real_layer
     assert unwrap_log_this(foreign) is foreign
+
+
+def test_unwrap_log_this_keeps_a_method_bound() -> None:
+    from simplibs.validate import log_this
+
+    class Sample:
+        @log_this
+        def method(self, data: int) -> int:
+            return data
+
+    obj = Sample()
+    result = unwrap_log_this(obj.method)
+
+    assert result.__self__ is obj
+    assert result.__func__ is Sample.method.__wrapped__
+
+
+def test_unwrap_log_this_returns_the_very_method_without_layers() -> None:
+    class Sample:
+        def method(self) -> None:
+            pass
+
+    bound = Sample().method
+
+    assert unwrap_log_this(bound) is bound

@@ -1,3 +1,5 @@
+import inspect
+from types import MethodType
 from typing import Any, Callable
 
 
@@ -10,7 +12,7 @@ def _is_own_layer(layer: Any) -> bool:
     A hand-set `True` (a marker written without a wrapper to point at) counts as own.
     """
     marker = getattr(layer, "_is_validate_call_wrapper", False)
-    return marker is True or marker is layer or marker is getattr(layer, "__func__", object())
+    return marker is True or marker is layer
 
 
 def unwrap_validate_call(
@@ -24,18 +26,23 @@ def unwrap_validate_call(
     (e.g., custom decorators, `@cache`, `@retry`) — including one that copied
     the marker through `functools.wraps` — are preserved intact.
 
+    A bound method stays bound: the layers are stripped from its `__func__` and the
+    result is bound to the same `__self__` again.
+
     Args:
         func: The decorated function or callable to unwrap.
 
     Returns:
-        The underlying function with all `@validate_call` decorator layers removed.
+        The underlying function with all `@validate_call` decorator layers removed,
+        or `func` itself (the same object) when there was nothing to remove.
     """
 
     # 1. Initialize traversal with the input callable
     current = func
 
     # 2. Iterate while the current function layer is a wrapper made by @validate_call
-    while _is_own_layer(current):
+    #    (a bound method only forwards the marker of its function, see step 3)
+    while not inspect.ismethod(current) and _is_own_layer(current):
 
         # 2.1 Prefer __wrapped__ (the standard functools.wraps target)
         next_layer = getattr(current, "__wrapped__", None)
@@ -52,7 +59,14 @@ def unwrap_validate_call(
         # 2.4 Descend to the next inner layer
         current = next_layer
 
-    # 3. Return the fully unwrapped function without @validate_call layers
+    # 3. A bound method is unwrapped through its function and bound again. A new method
+    #    object is created only when something was really stripped
+    if inspect.ismethod(current):
+        inner = unwrap_validate_call(current.__func__)
+        if inner is not current.__func__:
+            current = MethodType(inner, current.__self__)
+
+    # 4. Return the fully unwrapped callable without @validate_call layers
     return current
 
 
@@ -123,9 +137,22 @@ foreign wrapper still points at the *inner* validate_call wrapper, so
 
 * **Hand-set `True` still works.** A marker that is literally `True` (set without a
   wrapper to point at, as in tests or hand-built layers) is accepted as own.
-* **Bound methods.** `getattr` on a bound method forwards to its function, so the
-  marker found there points at `__func__`; that case is accepted too, as before.
 * **Consequence.** With a foreign decorator between two `@validate_call`, nothing is
   peeled, so the arguments are validated by both. Keeping the user's decorator is
   deliberate; validating twice is the harmless side of it.
+
+---
+
+## 5. A Bound Method Stays Bound
+
+`getattr` on a bound method forwards to its function, so following `__wrapped__` from
+a bound method used to end at the plain function and lose `self` (or `cls` of a
+`classmethod`):
+
+    validate_call(obj.validated_method)(1)   # TypeError: missing ... 'data'
+
+A bound method is therefore never treated as a layer itself. Its `__func__` is
+unwrapped and bound to the same `__self__` again. When nothing was stripped the
+original object is returned: every `MethodType(...)` is a new object, and
+`unwrap_call_decorators` recognises "nothing left to strip" by identity.
 """

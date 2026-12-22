@@ -12,7 +12,7 @@ EXPECTED: set[str] = {
     # validate — the one entry point and its unconditional counterpart
     "validate", "raise_invalid",
     # decorators — validation and logging of calls and dataclasses
-    "log_this", "validate_call", "validate_dataclass",
+    "log_this", "validate_call", "validate_dataclass", "unwrap_call_decorators",
     # tools — reusable validated types and per-parameter rule overrides
     "override_rules", "validated_type",
     # validators — rule factories
@@ -40,6 +40,7 @@ DOMAINS: dict[str, set[str]] = {
 # The names of the root that are the very objects of a sub-package: the name and the sub-package it comes from.
 ORIGINS: dict[str, str] = {
     "log_this": "decorators", "validate_call": "decorators", "validate_dataclass": "decorators",
+    "unwrap_call_decorators": "decorators",
     "override_rules": "tools", "validated_type": "tools",
     "boolean_rule": "validators", "container_rule": "validators", "float_rule": "validators",
     "integer_rule": "validators", "mapping_rule": "validators", "number_rule": "validators",

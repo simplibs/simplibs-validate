@@ -1,4 +1,5 @@
 import inspect
+from types import MethodType
 from typing import Any, Callable
 
 
@@ -24,18 +25,23 @@ def unwrap_log_this(
     @log_this layer — also those that copied the marker through
     `functools.wraps`.
 
+    A bound method stays bound: the layers are stripped from its `__func__` and the
+    result is bound to the same `__self__` again.
+
     Args:
         func: The target function or callable object to unwrap.
 
     Returns:
-        The underlying function with any @log_this wrappers removed.
+        The underlying function with any @log_this wrappers removed, or `func`
+        itself (the same object) when there was nothing to remove.
     """
 
     # 1. Initialize iteration pointer with the provided function
     current = func
 
     # 2. Traverse wrapper layers while the current function is a wrapper made by @log_this
-    while _is_own_layer(current):
+    #    (a bound method only forwards the marker of its function, see step 3)
+    while not inspect.ismethod(current) and _is_own_layer(current):
 
         # 2.1 Extract underlying wrapped callable via __wrapped__ attribute
         wrapped = getattr(current, "__wrapped__", None)
@@ -47,7 +53,14 @@ def unwrap_log_this(
         # 2.3 Move to the next inner function layer
         current = wrapped
 
-    # 3. Return the clean function stripped of all @log_this wrappers
+    # 3. A bound method is unwrapped through its function and bound again. A new method
+    #    object is created only when something was really stripped
+    if inspect.ismethod(current):
+        inner = unwrap_log_this(current.__func__)
+        if inner is not current.__func__:
+            current = MethodType(inner, current.__self__)
+
+    # 4. Return the clean callable stripped of all @log_this wrappers
     return current
 
 
@@ -89,4 +102,14 @@ Now log_this sets `wrapper._is_log_this_wrapper = wrapper`. A copy on a foreign 
 still points at the *inner* log_this wrapper, so "marker is this layer" is false there
 and the traversal stops. A marker that is literally `True` (hand-set) still counts as
 own. The same rule is used by unwrap_validate_call and validate_dataclass.
+
+---
+
+## 4. A Bound Method Stays Bound
+
+A bound method forwards the marker and `__wrapped__` of its function, so it is never
+treated as a layer itself. Its `__func__` is unwrapped and bound to the same `__self__`
+again, which keeps `self` (or `cls` of a `classmethod`). Before this,
+`log_this(obj.logged_method)` removed nothing and logged every call twice. When nothing
+was stripped the original object is returned (see unwrap_validate_call, section 5).
 """

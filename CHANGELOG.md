@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.1.0] - 2026-12-22
+
+### ✨ Added
+
+* `unwrap_call_decorators(func)`, exported from the root: returns a callable without its `@validate_call` and `@log_this` layers, in any order and depth. Decorators of your own are kept and mark where it stops; the settings of the removed layers are dropped.
+
+### 🐛 Fixed
+
+* **`validate_call` works on bound methods.** `validate_call(obj.validated_method)`, the same with a validated `classmethod` reached through its class, and with a validated `async` method, lost `self` / `cls` and raised `TypeError: ... missing 1 required positional argument`.
+* **`log_this` no longer logs a logged bound method twice.** `log_this(obj.logged_method)` now replaces the existing layer, as it does for a plain function; the logged signature no longer contains `self`.
+
+---
+
 ## [1.0.0] - 2026-12-22
 
 ### 🔄 Changed

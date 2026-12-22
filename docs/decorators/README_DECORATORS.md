@@ -5,7 +5,7 @@ type annotations, and `log_this` logs a call without imposing any logging config
 `log_this` observes and records, it never checks or enforces anything.
 
 ```python
-from simplibs.validate import log_this, validate_call, validate_dataclass
+from simplibs.validate import log_this, validate_call, validate_dataclass, unwrap_call_decorators
 ```
 
 ## A note on the options being validated
@@ -22,6 +22,7 @@ never runs. The errors are listed at the end of this page.
 * [`validate_call`](#validate_call)
 * [`validate_dataclass`](#validate_dataclass)
 * [`log_this`](#log_this)
+* [`unwrap_call_decorators`](#unwrap_call_decorators)
 * [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-decorators--validation-built-into-the-definition)
@@ -270,6 +271,34 @@ decorated functions sharing one logger.
 `await`, not just the moment the coroutine object is created — so elapsed time and the
 logged result reflect the function's real execution, not an instantaneous, empty
 measurement.
+
+---
+
+### `unwrap_call_decorators`
+
+Returns a function or method without its `@validate_call` and `@log_this` layers. It is meant for code that wraps functions in its own
+validation or logging and does not want either to happen twice.
+
+```python
+@log_this
+@validate_call
+def add(a: int, b: int) -> int:
+    return a + b
+
+raw = unwrap_call_decorators(add)   # the plain `add`
+```
+
+* The layers are removed in any order and depth.
+* A decorator of your own is kept, and it is a boundary: the layers below it stay.
+* A bound method (also a `classmethod` reached through its class) stays bound, and an `async` function stays `async`.
+* When there is nothing to remove, you get back the very object you passed in.
+* The **settings** of the removed layers (`check`, `overrides`, `level`, `exclude`, `logger`, ...) are dropped with them.
+* `validate_dataclass` is not affected.
+
+**The decorators on their own remove less.** `validate_call` and `log_this` replace only their own layers, and only the outermost ones,
+so `validate_call(f)`, where `f` carries `@log_this` above `@validate_call`, validates twice.
+
+---
 
 ### Errors of this package
 

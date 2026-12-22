@@ -153,7 +153,7 @@ src/simplibs/validate/
 ├── validate.py            ◄── validate(): the one entry point
 ├── raise_invalid.py       ◄── raise_invalid(): the unconditional counterpart
 ├── validators/            ◄── validate_* functions and the *_rule factories they compose
-├── decorators/            ◄── validate_call, validate_dataclass, log_this
+├── decorators/            ◄── validate_call, validate_dataclass, log_this, unwrap_call_decorators
 ├── tools/                 ◄── validated_type, override_rules
 ├── exceptions/            ◄── SimplibsValidateError, the origin marker of every error
 └── testing/               ◄── assert_* contracts for validated types and wrappers
@@ -214,13 +214,17 @@ constraints, build the rule once and reuse it instead of calling `validate_*` in
 ## 🎀 `decorators/` — Validation Built Into the Definition
 
 Decorators that make a function or a dataclass validate itself from its own annotations, and one that logs a call
-without imposing any logging configuration.
+without imposing any logging configuration. `unwrap_call_decorators` takes `validate_call` and `log_this` off again.
 
 | Decorator            | Description / Parameters                                                                                                                                                                                                                              |
 |----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `validate_call`      | Validates the arguments (and, on request, the return value) of a sync or async function on every call (`func=None`, keyword-only: `check=None`, `overrides=None`, `check_return=False`, `materialize_iterators=False`).                                    |
 | `validate_dataclass` | Validates every field of a dataclass when an instance is built, before any field is assigned; a `field(default_factory=...)` that is left out is not validated and an `InitVar[T]` is validated as `T` (`cls=None`, keyword-only: `check=None`, `overrides=None`). |
 | `log_this`           | Logs the entry, the result, the time and the exception of a call through the logger of the function's own module (`func=None`, keyword-only: `level=10`, `exclude=()`, `log_result=True`, `max_items=10`, `log_exceptions=True`, `logger=None`).            |
+
+| Function                 | Description / Parameters                                                                                                   |
+|--------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| `unwrap_call_decorators` | Returns a callable without its `validate_call` and `log_this` layers; a bound method stays bound (`func`).                 |
 
 ➡️ [README_DECORATORS](https://github.com/simplibs/simplibs-validate/blob/main/docs/decorators/README_DECORATORS.md)
 

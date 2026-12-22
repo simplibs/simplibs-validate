@@ -1,4 +1,5 @@
 from .log_this import log_this
+from ._helpers import unwrap_log_this
 
 
 _DESIGN_NOTES = """
@@ -13,6 +14,7 @@ exception logging integrated into the decorated function's module logger.
 | Component      | Type      | Description                                                                      |
 | :------------- | :-------- | :------------------------------------------------------------------------------- |
 | `log_this`     | Decorator | Decorates functions to automatically log entry, execution time, and errors.      |
+| `unwrap_log_this` | Function | Re-exported for `unwrap_call_decorators`.                                     |
 | `_helpers`     | Folder    | Argument formatting, repr limits, logger lookup and unwrapping; not exported.    |
 | `_types`       | Folder    | The data shapes shared by the helpers; not exported.                             |
 | `_validations` | Folder    | Error raisers of the decorator; not exported.                                    |
