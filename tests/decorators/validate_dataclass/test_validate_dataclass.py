@@ -337,3 +337,44 @@ def test_validate_dataclass_keeps_a_foreign_decorator_on_init() -> None:
     assert calls == [1]
     with pytest.raises(ValidationError):
         Item(5)
+
+
+# --- exception= ---------------------------------------------------------------
+
+
+class _LibraryError(Exception):
+    pass
+
+
+def test_validate_dataclass_exception_marks_field_errors() -> None:
+    @validate_dataclass(exception=_LibraryError)
+    @dataclass
+    class Item:
+        count: int
+
+    with pytest.raises(_LibraryError) as info:
+        Item("1")
+
+    assert isinstance(info.value, TypeError)
+
+
+def test_validate_dataclass_exception_does_not_touch_errors_of_post_init() -> None:
+    @validate_dataclass(exception=_LibraryError)
+    @dataclass
+    class Item:
+        count: int
+
+        def __post_init__(self) -> None:
+            raise KeyError(self.count)
+
+    with pytest.raises(KeyError) as info:
+        Item(1)
+
+    assert not isinstance(info.value, _LibraryError)
+
+
+def test_validate_dataclass_exception_is_checked_when_applied() -> None:
+    with pytest.raises(ParamError) as info:
+        validate_dataclass(exception=())
+
+    assert info.value.error_name == "DECORATOR_INVALID_EXCEPTION_ERROR"

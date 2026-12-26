@@ -10,7 +10,9 @@ from .resolve_parameter_annotation import resolve_parameter_annotation
 from .resolve_signature import resolve_signature
 from .should_validate import should_validate
 from .unwrap_validate_call import unwrap_validate_call
+from .validate_value import validate_value
 from .verify_decorator_options import verify_decorator_options
+from .verify_exception_option import verify_exception_option
 from .verify_flag_options import verify_flag_options
 
 
@@ -38,6 +40,8 @@ well as selective unwrapping utilities for pipeline normalization.
 | `resolve_signature` | Function | Returns the signature with string annotations evaluated (only those that needed it). |
 | `should_validate`         | Function | Evaluates at call time whether validation checks should run for a given call.   |
 | `unwrap_validate_call`    | Function | Recursively strips existing `@validate_call` wrapper layers from a target function.|
+| `validate_value` | Function | Validates one value and adds the `exception=` classes to a failure — shared with `validate_dataclass`. |
+| `verify_exception_option` | Function | Requires `exception=` to be None, an exception class or a tuple of them — shared with `validate_dataclass`. |
 | `verify_decorator_options` | Function | Checks `check` / `overrides` (shape, unknown names, overrides left out by `check`) — shared with `validate_dataclass`. |
 | `verify_flag_options`     | Function | Requires on/off options (`check_return`, `materialize_iterators`) to be real bools. |
 """

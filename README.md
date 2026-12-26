@@ -218,13 +218,16 @@ without imposing any logging configuration. `unwrap_call_decorators` takes `vali
 
 | Decorator            | Description / Parameters                                                                                                                                                                                                                              |
 |----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `validate_call`      | Validates the arguments (and, on request, the return value) of a sync or async function on every call (`func=None`, keyword-only: `check=None`, `overrides=None`, `check_return=False`, `materialize_iterators=False`).                                    |
-| `validate_dataclass` | Validates every field of a dataclass when an instance is built, before any field is assigned; a `field(default_factory=...)` that is left out is not validated and an `InitVar[T]` is validated as `T` (`cls=None`, keyword-only: `check=None`, `overrides=None`). |
+| `validate_call`      | Validates the arguments (and, on request, the return value) of a sync or async function on every call (`func=None`, keyword-only: `check=None`, `overrides=None`, `check_return=False`, `materialize_iterators=False`, `exception=None`).                                    |
+| `validate_dataclass` | Validates every field of a dataclass when an instance is built, before any field is assigned; a `field(default_factory=...)` that is left out is not validated and an `InitVar[T]` is validated as `T` (`cls=None`, keyword-only: `check=None`, `overrides=None`, `exception=None`). |
 | `log_this`           | Logs the entry, the result, the time and the exception of a call through the logger of the function's own module (`func=None`, keyword-only: `level=10`, `exclude=()`, `log_result=True`, `max_items=10`, `log_exceptions=True`, `logger=None`).            |
 
 | Function                 | Description / Parameters                                                                                                   |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | `unwrap_call_decorators` | Returns a callable without its `validate_call` and `log_this` layers; a bound method stays bound (`func`).                 |
+
+`exception=MyLibraryError` on `validate_call` or `validate_dataclass` makes every failed validation catchable also as your
+own class.
 
 ➡️ [README_DECORATORS](https://github.com/simplibs/simplibs-validate/blob/main/docs/decorators/README_DECORATORS.md)
 
@@ -290,6 +293,7 @@ except SimplibsValidateError as error:
 An error name says what went wrong and carries no library prefix: the element it belongs to comes first (`VALIDATE_CALL_…`,
 `LOG_THIS_…`), and `DECORATOR_…` is shared by `validate_call` and `validate_dataclass`. A value that fails a rule is a different
 case: it raises the `ValidationError` of the rule (or, for a plain predicate, of `simplibs-exception`), which does not carry the marker.
+To mark those with a class of your own, use the `exception` option of the decorators.
 
 | Error name                                  | Class        | Wraps        | Raised when                                                                                         |
 |---------------------------------------------|--------------|--------------|-----------------------------------------------------------------------------------------------------|
@@ -302,6 +306,7 @@ case: it raises the `ValidationError` of the rule (or, for a plain predicate, of
 | `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR`  | `ParamError` | `TypeError`  | `validate_dataclass` is applied to a class that is not a dataclass                                  |
 | `DECORATOR_INVALID_CHECK_ERROR`             | `ParamError` | `TypeError`  | `check` is not a tuple, list, set or frozenset of strings                                           |
 | `DECORATOR_INVALID_OVERRIDES_ERROR`         | `ParamError` | `TypeError`  | `overrides` is not a dict of names to rules or predicates                                           |
+| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` |
 | `DECORATOR_UNKNOWN_PARAMETER_ERROR`         | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist                                        |
 | `DECORATOR_OVERRIDE_EXCLUDED_ERROR`         | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out                                          |
 | `LOG_THIS_INVALID_EXCLUDE_ERROR`            | `ParamError` | `TypeError`  | `exclude` is not a tuple, list, set or frozenset of strings                                         |

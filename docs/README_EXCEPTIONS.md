@@ -39,7 +39,8 @@ rule) is a `ValueError`.
 
 **What it does not mark.** A value that fails validation raises a `ValidationError` — the one built by the rule, or, for a plain callable, by
 `simplibs-exception` — and that does not carry the marker. The marker is for the person who configures the library, not for the data that
-is being checked.
+is being checked. To mark failed data with your own class, see
+[`exception`](decorators/README_DECORATORS.md#marking-errors-with-exception) of the decorators.
 
 **Error names.** An error name says what went wrong and carries no library prefix; the origin is the marker. The element the error belongs to
 comes first (`VALIDATE_CALL_…`, `LOG_THIS_…`), and `DECORATOR_…` is shared by `validate_call` and `validate_dataclass`.

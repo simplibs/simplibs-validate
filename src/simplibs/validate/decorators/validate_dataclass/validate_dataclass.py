@@ -9,7 +9,13 @@ from typing import (
 )
 from simplibs.rules import Rule
 # Outers
-from ..validate_call import compile_parameter_rules, lazy_signature_state, verify_decorator_options
+from ..validate_call import (
+    compile_parameter_rules,
+    lazy_signature_state,
+    validate_value,
+    verify_decorator_options,
+    verify_exception_option,
+)
 # Inners
 from ._helpers import find_factory_defaults, get_dataclass_context_string
 from ._validations import raise_not_a_dataclass_error
@@ -33,6 +39,7 @@ def validate_dataclass(
     *,
     check: tuple[str, ...] | None = None,
     overrides: dict[str, Rule | Callable[[Any], bool]] | None = None,
+    exception: type[Exception] | tuple[type[Exception], ...] | None = None,
 ) -> Callable[[type[C]], type[C]]: ...
 
 
@@ -45,6 +52,7 @@ def validate_dataclass(
     *,
     check: tuple[str, ...] | None = None,
     overrides: dict[str, Rule | Callable[[Any], bool]] | None = None,
+    exception: type[Exception] | tuple[type[Exception], ...] | None = None,
 ) -> type[C] | Callable[[type[C]], type[C]]:
     """Validate every field of a dataclass against its own annotations,
     on every instance construction.
@@ -88,6 +96,12 @@ def validate_dataclass(
             already produces. Every key must be a field and, when `check` is
             given, listed in it.
 
+        exception: An exception class, or a tuple of them, that every failed
+            field validation can also be caught as, typically the marker class
+            of your library. The error keeps its own class and builtin. Errors
+            of the configuration and errors of `__init__` or `__post_init__`
+            themselves are not changed.
+
     Returns:
         The same class, with __init__ replaced by a validating wrapper.
 
@@ -96,11 +110,14 @@ def validate_dataclass(
             of names or `overrides` is not a dict of name -> Rule/callable, if
             either names something that is not a field, if an override belongs
             to a field that `check` leaves out, or if `check` names a field that
-            has neither an annotation nor an `overrides` entry.
+            has neither an annotation nor an `overrides` entry, or if `exception`
+            is not an exception class or a tuple of them.
     """
+    verify_exception_option("validate_dataclass", exception)
+
     # 1. Support both @validate_dataclass and @validate_dataclass(...)
     if cls is None:
-        return lambda c: validate_dataclass(c, check=check, overrides=overrides)
+        return lambda c: validate_dataclass(c, check=check, overrides=overrides, exception=exception)
 
     # 2. Must already be a dataclass — see raise_not_a_dataclass_error
     if not dataclasses.is_dataclass(cls):
@@ -167,7 +184,7 @@ def validate_dataclass(
                 continue
             if name in factory_fields and value is signature.parameters[name].default:
                 continue
-            rule.validate(value, value_name=name, context=context)
+            validate_value(rule, value, value_name=name, context=context, exception=exception)
 
         # 5.3 Execute original __init__ constructor
         # noinspection PyArgumentList
@@ -346,4 +363,11 @@ The wrapper marker is `wrapper._is_validate_dataclass_wrapper = wrapper` rather 
 carry a copied `True` and be peeled off as if it were ours. A copied reference points at
 the inner wrapper and so differs from the layer it sits on (see unwrap_validate_call,
 section 4). A hand-set `True` is still accepted.
+
+---
+
+## Marking Errors With `exception=`
+
+The same option as in `validate_call`, with the same check and the same `validate_value`.
+`__init__` and `__post_init__` run outside of it, so their own exceptions are never changed.
 """

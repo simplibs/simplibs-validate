@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.2.0] - 2026-12-26
+
+### ✨ Added
+
+* **`exception` option of `validate_call` and `validate_dataclass`**: an exception class, or a tuple of them, that every
+  failed validation can also be caught as, typically the marker class of a library built on top. The error keeps its
+  class, builtin and report. Errors of the configuration and errors raised by the decorated code are not changed.
+* New error `DECORATOR_INVALID_EXCEPTION_ERROR` for an unusable value of `exception`.
+
+### 🔄 Changed
+
+* The dependency is raised to `simplibs-exception>=1.4.0` (`with_exception()`).
+
+---
+
 ## [1.1.0] - 2026-12-22
 
 ### ✨ Added

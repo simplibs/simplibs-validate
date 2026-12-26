@@ -1,4 +1,5 @@
 from .raise_invalid_check import raise_invalid_check
+from .raise_invalid_exception import raise_invalid_exception
 from .raise_invalid_flag import raise_invalid_flag
 from .raise_invalid_overrides import raise_invalid_overrides
 from .raise_no_iterable_parameter import raise_no_iterable_parameter
@@ -23,6 +24,7 @@ structured `ParamError` exceptions when validation requirements cannot be met
 | Component                         | Type     | Description                                                                     |
 | :-------------------------------- | :------- | :------------------------------------------------------------------------------ |
 | `raise_invalid_check`             | Function | Raises `ParamError` when `check` is not a collection of parameter names.        |
+| `raise_invalid_exception`         | Function | Raises `ParamError` when `exception` is not an exception class or a tuple of them. |
 | `raise_invalid_flag`              | Function | Raises `ParamError` when an on/off option is not a real bool.                   |
 | `raise_invalid_overrides`         | Function | Raises `ParamError` when `overrides` is not a dict of name -> Rule/callable.    |
 | `raise_no_iterable_parameter` | Function | Raises when `materialize_iterators=True` has no `Iterable[T]` parameter to act on. |

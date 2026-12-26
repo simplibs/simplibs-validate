@@ -1,3 +1,4 @@
+import pickle
 import inspect
 from collections.abc import Iterable
 from typing import Any, Callable
@@ -789,3 +790,107 @@ def test_validate_call_wrapper_marker_points_at_itself() -> None:
 
     assert sync._is_validate_call_wrapper is sync
     assert asynchronous._is_validate_call_wrapper is asynchronous
+
+
+# --- exception= ---------------------------------------------------------------
+
+
+class _LibraryError(Exception):
+    pass
+
+
+class _SecondError(Exception):
+    pass
+
+
+@pytest.mark.parametrize("exception", [_LibraryError, (_LibraryError, _SecondError)])
+def test_validate_call_exception_marks_argument_and_return_errors(exception) -> None:
+    @validate_call(check_return=True, exception=exception)
+    def echo(x: int) -> str:
+        return x
+
+    for bad in ("1", 1):
+        with pytest.raises(_LibraryError) as info:
+            echo(bad)
+        assert isinstance(info.value, TypeError)
+        classes = exception if isinstance(exception, tuple) else (exception,)
+        assert all(isinstance(info.value, cls) for cls in classes)
+
+
+async def test_validate_call_exception_marks_errors_of_async_functions() -> None:
+    @validate_call(check_return=True, exception=_LibraryError)
+    async def echo(x: int) -> str:
+        return x
+
+    for bad in ("1", 1):
+        with pytest.raises(_LibraryError):
+            await echo(bad)
+
+
+def test_validate_call_exception_does_not_touch_errors_of_the_function() -> None:
+    @validate_call(exception=_LibraryError)
+    def fail(x: int) -> None:
+        raise KeyError(x)
+
+    with pytest.raises(KeyError) as info:
+        fail(1)
+
+    assert not isinstance(info.value, _LibraryError)
+
+
+def test_validate_call_reapplied_without_exception_drops_the_marker() -> None:
+    @validate_call(exception=_LibraryError)
+    def f(x: int) -> None:
+        pass
+
+    with pytest.raises(TypeError) as info:
+        validate_call(f)("1")
+
+    assert not isinstance(info.value, _LibraryError)
+
+
+def test_validate_call_exception_is_checked_when_applied() -> None:
+    with pytest.raises(ParamError) as info:
+        validate_call(exception="nope")
+
+    assert info.value.error_name == "DECORATOR_INVALID_EXCEPTION_ERROR"
+
+
+async def test_validate_call_without_exception_adds_no_marker() -> None:
+    @validate_call(check_return=True)
+    async def echo(x: int) -> str:
+        return x
+
+    for bad in ("1", 1):
+        with pytest.raises(TypeError) as info:
+            await echo(bad)
+        assert not isinstance(info.value, _LibraryError)
+
+
+def test_validate_call_marked_error_survives_pickle() -> None:
+    @validate_call(exception=_LibraryError)
+    def f(x: int) -> None:
+        pass
+
+    with pytest.raises(_LibraryError) as info:
+        f("1")
+
+    restored = pickle.loads(pickle.dumps(info.value))
+    assert isinstance(restored, _LibraryError)
+    assert isinstance(restored, TypeError)
+    assert restored.error_name == info.value.error_name
+
+
+def test_validate_call_exception_keeps_the_outer_context() -> None:
+    @validate_call(exception=_LibraryError)
+    def f(x: int) -> None:
+        pass
+
+    with pytest.raises(_LibraryError) as info:
+        try:
+            raise KeyError("outer")
+        except KeyError:
+            f("1")
+
+    assert isinstance(info.value.__context__, KeyError)
+    assert not info.value.__suppress_context__

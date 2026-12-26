@@ -32,7 +32,7 @@ and `__str__` into a class whose only job is to be a label.
 Each card is raised with `exception=(SimplibsValidateError, <builtin>)`, for
 example `exception=(SimplibsValidateError, TypeError)`. `simplibs-exception`
 composes one class from the card, the marker and the builtin (the dependency
-bound `simplibs-exception>=1.3.0` guarantees the tuple form), so one raised
+bound `simplibs-exception>=1.4.0` guarantees the tuple form), so one raised
 object is at the same time:
 
 * `ParamError` — the kind of problem,

@@ -21,6 +21,7 @@ never runs. The errors are listed at the end of this page.
 
 * [`validate_call`](#validate_call)
 * [`validate_dataclass`](#validate_dataclass)
+* [Marking errors with `exception`](#marking-errors-with-exception)
 * [`log_this`](#log_this)
 * [`unwrap_call_decorators`](#unwrap_call_decorators)
 * [Errors of this package](#errors-of-this-package)
@@ -90,7 +91,7 @@ conversion always happens by your explicit choice and never silently. Worth know
   `*xs: Iterable[int]`, and string (forward-reference) annotations.
 
 **Two ways to apply it.** As a bare decorator (`@validate_call`), or called with
-keyword arguments (`@validate_call(check=..., overrides=..., check_return=..., materialize_iterators=...)`) —
+keyword arguments (`@validate_call(check=..., overrides=..., check_return=..., materialize_iterators=..., exception=...)`) —
 both forms produce a function whose full original signature (parameter names, types,
 return type) remains visible to IDEs and type checkers, not a generic
 `(*args, **kwargs)`.
@@ -199,6 +200,50 @@ replaced or bypassed.
 **No return-value equivalent.** A dataclass's `__init__` always returns `None`, so
 there's no `check_return` option here — it isn't a missing feature, just a fact about
 what `__init__` is.
+
+---
+
+### Marking errors with `exception`
+
+A library that validates its inputs with these decorators can let its users catch those failures with the library's own class.
+Pass it as `exception`, to `validate_call` or to `validate_dataclass`:
+
+```python
+from simplibs.validate import validate_call
+
+
+class SignatureError(Exception):
+    """Marks every exception raised by this library."""
+
+
+@validate_call(exception=SignatureError)
+def create_signature(name: str) -> None:
+    ...
+
+
+try:
+    create_signature(123)
+except SignatureError as error:
+    print(isinstance(error, TypeError))               # -> True
+```
+
+The raised error is the same `ValidationError` with the same report, and it is also an instance of the given class. A tuple adds
+several classes at once. The marked error survives `pickle`, provided your class can be imported. Without `exception` nothing changes.
+
+**What is marked:** a failed argument, field or return value, in sync and async functions.
+
+**What is not marked:**
+
+* errors of the decorator's configuration (they carry `SimplibsValidateError`);
+* exceptions raised by the function, `__init__` or `__post_init__` themselves, and Python's own `TypeError` for a missing argument;
+* a custom rule that raises something other than a `SimpleException`, for example a plain `ValueError`.
+
+**Allowed values:** an exception class derived from `Exception`, a non-empty tuple of them, or `None`. `OSError` and its subclasses
+cannot be combined with the `TypeError` / `ValueError` of a validation error, so they are refused. Everything is checked when the
+decorator is applied.
+
+**Write it at the decorator.** Pre-filling it with `functools.partial` works at run time, but type checkers lose the signature of
+the decorated function.
 
 ---
 
@@ -313,6 +358,7 @@ so `validate_call(f)`, where `f` carries `@log_this` above `@validate_call`, val
 | `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR` | `ParamError` | `TypeError` | `validate_dataclass` is applied to a class that is not a dataclass |
 | `DECORATOR_INVALID_CHECK_ERROR` | `ParamError` | `TypeError` | `check` is not a tuple, list, set or frozenset of strings (both decorators) |
 | `DECORATOR_INVALID_OVERRIDES_ERROR` | `ParamError` | `TypeError` | `overrides` is not a dict of names to rules or predicates (both decorators) |
+| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` (both decorators) |
 | `DECORATOR_UNKNOWN_PARAMETER_ERROR` | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist (both decorators) |
 | `DECORATOR_OVERRIDE_EXCLUDED_ERROR` | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out (both decorators) |
 | `LOG_THIS_INVALID_EXCLUDE_ERROR` | `ParamError` | `TypeError` | `exclude` is not a tuple, list, set or frozenset of strings |

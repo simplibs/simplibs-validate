@@ -20,7 +20,9 @@ from ._helpers import (
     materialize_iterator_arguments,
     should_validate,
     unwrap_validate_call,
+    validate_value,
     verify_decorator_options,
+    verify_exception_option,
     verify_flag_options,
 )
 # Annotations
@@ -45,6 +47,7 @@ def validate_call(
     overrides: dict[str, Rule | Callable[[Any], bool]] | None = None,
     check_return: bool = False,
     materialize_iterators: bool = False,
+    exception: type[Exception] | tuple[type[Exception], ...] | None = None,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]: ...
 
 
@@ -59,6 +62,7 @@ def validate_call(
     overrides: dict[str, Rule | Callable[[Any], bool]] | None = None,
     check_return: bool = False,
     materialize_iterators: bool = False,
+    exception: type[Exception] | tuple[type[Exception], ...] | None = None,
 ) -> Callable[P, R] | Callable[[Callable[P, R]], Callable[P, R]]:
     """Validate a function's arguments (and optionally its return value)
     against its own annotations at call time.
@@ -106,12 +110,19 @@ def validate_call(
             Parameters annotated as bare `Iterable`, and nested ones such
             as `list[Iterable[int]]`, are not affected. Must be a real bool.
 
+        exception: An exception class, or a tuple of them, that every failed
+            validation of an argument or of the return value can also be caught
+            as, typically the marker class of your library. The error keeps its
+            own class and builtin. Errors of the decorator's configuration and
+            errors raised by the function itself are not changed.
+
     Returns:
         The wrapped function, validating on every call.
 
     Raises:
         ParamError: At decoration time, if the decorated object is not callable,
-            if `check_return` / `materialize_iterators` is not a bool, if `check`
+            if `check_return` / `materialize_iterators` is not a bool, if `exception`
+            is not an exception class or a tuple of them, if `check`
             is not a collection of names or `overrides` is not a dict of
             name -> Rule/callable, if either names something that is not a
             parameter of the function, if an override belongs to a parameter
@@ -133,6 +144,8 @@ def validate_call(
         materialize_iterators=materialize_iterators,
     )
 
+    verify_exception_option("validate_call", exception)
+
     # 2. Support both @validate_call and @validate_call(...) syntax forms
     if func is None:
         return lambda f: validate_call(
@@ -141,6 +154,7 @@ def validate_call(
             overrides=overrides,
             check_return=check_return,
             materialize_iterators=materialize_iterators,
+            exception=exception,
         )
 
     # 3. Only a callable can be wrapped
@@ -204,14 +218,16 @@ def validate_call(
                 for name, value in bound.arguments.items():
                     rule = compiled.get(name)
                     if rule is not None:
-                        rule.validate(value, value_name=name, context=context)
+                        validate_value(rule, value, value_name=name, context=context, exception=exception)
 
             # 8.4 Execute target async function
             result = await raw_func(*args, **kwargs)
 
             # 8.5 Validate return value if requested
             if validate and return_rule is not None:
-                return_rule.validate(result, value_name="return value", context=context)
+                validate_value(
+                    return_rule, result, value_name="return value", context=context, exception=exception
+                )
 
             # 8.6 Return validated result
             return result
@@ -248,14 +264,16 @@ def validate_call(
             for name, value in bound.arguments.items():
                 rule = compiled.get(name)
                 if rule is not None:
-                    rule.validate(value, value_name=name, context=context)
+                    validate_value(rule, value, value_name=name, context=context, exception=exception)
 
         # 9.4 Execute target function
         result = raw_func(*args, **kwargs)
 
         # 9.5 Validate return value if requested
         if validate and return_rule is not None:
-            return_rule.validate(result, value_name="return value", context=context)
+            validate_value(
+                return_rule, result, value_name="return value", context=context, exception=exception
+            )
 
         # 9.6 Return validated result
         return result
@@ -476,4 +494,14 @@ The price: one `overrides` dict can no longer be shared by functions that do not
 its names; `override_rules(...)` per function is the way. Everything is checked before a
 single rule is built, from the plain signature, so none of it depends on annotation
 resolution (section 11).
+
+---
+
+## Marking Errors With `exception=`
+
+A library that validates its inputs with this decorator can make its own marker class catch
+those failures. The value is checked when the decorator is applied and used by `validate_value`
+for arguments and for the return value. The function itself runs outside of that, so its own
+exceptions are never changed. Applying `validate_call` again replaces the settings, including
+`exception`, as with every other option.
 """
