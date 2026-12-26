@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.2.1] - 2026-12-26
+
+### 🔄 Changed
+
+* The check that every error carries `SimplibsValidateError` is done by `assert_exception_origin()` of
+  `simplibs-exception` instead of a copy of its own. It also covers the validating decorators used in the sources.
+  The development dependency is raised to `simplibs-exception>=1.5.0`; nothing changes for users of the library.
+
+---
+
 ## [1.2.0] - 2026-12-26
 
 ### ✨ Added

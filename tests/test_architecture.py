@@ -32,6 +32,7 @@ SETTINGS_MODULES: set[str] = set()  # e.g. {"settings/logging.py"}
 EXTRA_TEST_FILES = {
     "test_public_api.py",
     "test_architecture.py",
+    "test_exception_origin.py",
     # `from __future__ import annotations` applies to a whole module, so the string-annotation behaviour needs a module of its own.
     "decorators/validate_call/test_validate_call_string_annotations.py",
     "decorators/validate_dataclass/test_validate_dataclass_string_annotations.py",

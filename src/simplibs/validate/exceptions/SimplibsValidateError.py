@@ -39,9 +39,11 @@ object is at the same time:
 * `TypeError` / `ValueError` — Python compatibility for existing `except`,
 * `SimplibsValidateError` — the library it came from.
 
-The marker is always the first element of the tuple. A pre-upload check
-(`tests/exceptions/test_SimplibsValidateError.py`) relies on that rule to find a
-card that was written without it.
+The marker is always the first element of the tuple.
+`tests/test_exception_origin.py` (`assert_exception_origin` of
+`simplibs.exception.testing`) reads the sources before an upload and finds a card
+or a validating decorator that was written without it;
+`tests/exceptions/test_SimplibsValidateError.py` checks the raised errors.
 
 ---
 
