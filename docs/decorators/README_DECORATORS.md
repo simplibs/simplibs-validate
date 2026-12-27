@@ -138,7 +138,8 @@ sometimes called from code that has already validated the same data upstream (wh
 re-validating would just be wasted work). Functions that don't declare this parameter
 always validate — the bypass is opt-in per function, never assumed, and the
 `_validate_call` parameter itself is passed through to the function body unchanged, so the
-function can inspect or forward it if it wants to.
+function can inspect or forward it if it wants to. In the records of [`log_this`](#log_this) it appears only when it is
+switched off.
 
 **Works on `async def` functions too**, with no change in how you write your
 annotations. Parameters are still validated synchronously, before the function runs
@@ -239,7 +240,7 @@ several classes at once. The marked error survives `pickle`, provided your class
 * exceptions raised by the function, `__init__` or `__post_init__` themselves, and Python's own `TypeError` for a missing argument;
 * a custom rule that raises something other than a `SimpleException`, for example a plain `ValueError`.
 
-**Allowed values:** an exception class derived from `Exception`, a non-empty tuple of them, or `None`. `OSError` and its subclasses
+**Allowed values:** an exception class derived from `Exception`, a non-empty tuple of them, or `None`. `OSError`, `ExceptionGroup` and their subclasses
 cannot be combined with the `TypeError` / `ValueError` of a validation error, so they are refused. Everything is checked when the
 decorator is applied.
 
@@ -269,6 +270,10 @@ value. If the function raises, that's logged too — at `ERROR` level, with a fu
 traceback (without messages when `exclude` is set, see below) — immediately before the same exception is re-raised completely unchanged;
 `log_this` never swallows or replaces an exception, it only observes it on its way
 past.
+
+**The `_validate_call` switch** of `validate_call` (see above) is not part of the logged call while it is `True`. A call with
+`_validate_call=False` shows it, so the log tells that the arguments were not checked. A parameter of that name with another
+annotation than `bool` is ordinary data and is logged.
 
 **Where the logs actually go.** Every record is emitted through
 `logging.getLogger(<the decorated function's own module>)` — exactly as if the
@@ -392,7 +397,7 @@ if settings.log_this is not None:
 | `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR` | `ParamError` | `TypeError` | `validate_dataclass` is applied to a class that is not a dataclass |
 | `DECORATOR_INVALID_CHECK_ERROR` | `ParamError` | `TypeError` | `check` is not a tuple, list, set or frozenset of strings (both decorators) |
 | `DECORATOR_INVALID_OVERRIDES_ERROR` | `ParamError` | `TypeError` | `overrides` is not a dict of names to rules or predicates (both decorators) |
-| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` (both decorators) |
+| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` or an exception group (both decorators) |
 | `DECORATOR_UNKNOWN_PARAMETER_ERROR` | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist (both decorators) |
 | `DECORATOR_OVERRIDE_EXCLUDED_ERROR` | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out (both decorators) |
 | `LOG_THIS_INVALID_EXCLUDE_ERROR` | `ParamError` | `TypeError` | `exclude` is not a tuple, list, set or frozenset of strings |

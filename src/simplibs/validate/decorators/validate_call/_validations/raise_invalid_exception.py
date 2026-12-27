@@ -26,7 +26,7 @@ def raise_invalid_exception(
         value=value,
         problem=(
             f"Option 'exception' of {decorator}() cannot be used to mark validation errors.",
-            "It must be derived from Exception, and not from OSError.",
+            "It must be derived from Exception, and not from OSError or ExceptionGroup.",
         ),
         how_to_fix="Pass the class itself, for example exception=MyLibraryError.",
         exception=(SimplibsValidateError, TypeError),

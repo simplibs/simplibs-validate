@@ -308,7 +308,7 @@ To mark those with a class of your own, use the `exception` option of the decora
 | `VALIDATE_DATACLASS_NOT_A_DATACLASS_ERROR`  | `ParamError` | `TypeError`  | `validate_dataclass` is applied to a class that is not a dataclass                                  |
 | `DECORATOR_INVALID_CHECK_ERROR`             | `ParamError` | `TypeError`  | `check` is not a tuple, list, set or frozenset of strings                                           |
 | `DECORATOR_INVALID_OVERRIDES_ERROR`         | `ParamError` | `TypeError`  | `overrides` is not a dict of names to rules or predicates                                           |
-| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` |
+| `DECORATOR_INVALID_EXCEPTION_ERROR`         | `ParamError` | `TypeError`  | `exception` is not an exception class or a tuple of them, or is an `OSError` or an exception group |
 | `DECORATOR_UNKNOWN_PARAMETER_ERROR`         | `ParamError` | `ValueError` | `check` or `overrides` names a parameter that does not exist                                        |
 | `DECORATOR_OVERRIDE_EXCLUDED_ERROR`         | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out                                          |
 | `LOG_THIS_INVALID_EXCLUDE_ERROR`            | `ParamError` | `TypeError`  | `exclude` is not a tuple, list, set or frozenset of strings                                         |

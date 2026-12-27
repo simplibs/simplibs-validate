@@ -8,6 +8,8 @@ from typing import (
     TypeVar,
     overload,
 )
+# Outers
+from ..validate_call import is_bypass_parameter
 # Inners
 from ._validations import raise_not_loggable
 from ._helpers import (
@@ -70,6 +72,10 @@ def log_this(
     — the decorated function's own module logger — so it integrates with
     whatever logging setup the caller's application already has. This
     decorator never calls logging.basicConfig() or attaches any handler.
+
+    The reserved "_validate_call" switch of `validate_call` (with no annotation or
+    annotated `bool`) is left out of the logged call while it is True, and is
+    logged when validation is switched off (`_validate_call=False`).
 
     Large arguments and results are shortened by default (see `max_items`),
     so decorating a function that handles big collections never produces a
@@ -148,7 +154,12 @@ def log_this(
     func_name = context_info["name"]
     repr_func = build_repr_func(max_items)
 
-    # 3.1 The options of this layer, readable through get_call_decorator_settings
+    # 3.1 The reserved "_validate_call" switch of this function, if it declares one
+    bypass_name = next(
+        (name for name, param in signature.parameters.items() if is_bypass_parameter(param)), None
+    )
+
+    # 3.2 The options of this layer, readable through get_call_decorator_settings
     settings = {
         "level": level,
         "exclude": tuple(exclude),
@@ -167,6 +178,9 @@ def log_this(
         # required to `inspect`, so a strict bind would fail here, before the function runs
         bound = signature.bind_partial(*args, **kwargs)
         bound.apply_defaults()
+        # The switch is left out while validation is on; a switched off validation is logged
+        if bypass_name is not None and bound.arguments.get(bypass_name) is True:
+            del bound.arguments[bypass_name]
         return format_bound_arguments(bound, exclude=masked, repr_func=repr_func)
 
     # 5. Shared by both wrappers: render the signature for a failure record. Runs inside
@@ -429,4 +443,16 @@ decorator is applied (verify_exclude), and the result is kept as a frozenset:
   is not an error for such a function.
 * **Still the caller's job.** Secrets nested deeper in a value are not found by name;
   `log_result=False` and masking the whole parameter remain the tools for those.
+
+---
+
+## 12. The Reserved `_validate_call` Switch Is Logged Only When It Is Off
+
+`_validate_call: bool = True` is a switch of `validate_call`, not data of the call, and it
+used to appear in every record. It is now left out while it is True. `False` is still
+logged: it explains why a value that should have been rejected got into the function.
+Which parameter is the switch is decided by `validate_call`'s own `is_bypass_parameter`,
+once, at decoration time, so a parameter of that name with another annotation is ordinary
+data and is logged as usual. Only the logged text changes, the call gets its arguments as
+they were passed.
 """

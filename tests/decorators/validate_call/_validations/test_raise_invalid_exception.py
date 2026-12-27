@@ -19,7 +19,7 @@ def test_raise_invalid_exception_contract(subtests: Any) -> None:
         value="Marker",
         problem=(
             "Option 'exception' of validate_call() cannot be used to mark validation errors.",
-            "It must be derived from Exception, and not from OSError.",
+            "It must be derived from Exception, and not from OSError or ExceptionGroup.",
         ),
         how_to_fix="Pass the class itself, for example exception=MyLibraryError.",
         exception=(SimplibsValidateError, TypeError),

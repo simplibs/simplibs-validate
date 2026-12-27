@@ -7,7 +7,7 @@ from ._helpers import (
     verify_decorator_options,
     verify_exception_option,
 )
-from ._helpers import read_validate_call_settings
+from ._helpers import is_bypass_parameter, read_validate_call_settings
 
 
 _DESIGN_NOTES = """
@@ -27,6 +27,7 @@ and return value validation of synchronous and asynchronous functions.
 | `verify_decorator_options` | Function  | Re-exported for `validate_dataclass`: checks `check` and `overrides`.                |
 | `validate_value`           | Function  | Re-exported for `validate_dataclass`: applies `exception=` to a failed validation.  |
 | `verify_exception_option`  | Function  | Re-exported for `validate_dataclass`: checks `exception=`.                          |
+| `is_bypass_parameter`      | Function  | Re-exported for `log_this`, which leaves the reserved switch out of its records.     |
 | `read_validate_call_settings` | Function | Re-exported for `get_call_decorator_settings`. |
 | `unwrap_validate_call`     | Function  | Re-exported for `unwrap_call_decorators`.                                           |
 | `_constants`               | Folder    | Constants shared by the helpers (the bypass parameter name); not exported.           |
@@ -35,6 +36,6 @@ and return value validation of synchronous and asynchronous functions.
 
 ## Layering & Design
 The re-exports exist because a folder with a leading underscore may not be
-imported from outside its owner, and `validate_dataclass` and `unwrap_call_decorators`
-need these helpers. None of them is public: the root does not export them.
+imported from outside its owner, and `validate_dataclass`, `log_this` and
+`unwrap_call_decorators` need these helpers. None of them is public: the root does not export them.
 """

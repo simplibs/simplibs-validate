@@ -666,3 +666,69 @@ def test_a_masked_value_is_not_in_the_failure_record(caplog, is_async: bool) -> 
 def test_not_callable() -> None:
     with pytest.raises(ParamError):
         log_this(42)
+
+
+# ============================================================================
+# The reserved "_validate_call" switch in records
+# ============================================================================
+
+@pytest.mark.parametrize("log_outside", [False, True])
+def test_the_validation_switch_is_not_logged_while_on(caplog, log_outside: bool) -> None:
+    def double(x: int, *, _validate_call: bool = True) -> int:
+        return x * 2
+
+    func = log_this(validate_call(double)) if log_outside else validate_call(log_this(double))
+
+    with caplog.at_level(logging.DEBUG):
+        func(1)
+        func(2, _validate_call=True)
+
+    assert "double(x=1)" in caplog.text
+    assert "double(x=2)" in caplog.text
+    assert "_validate_call" not in caplog.text
+
+
+def test_a_switched_off_validation_is_logged(caplog) -> None:
+    @log_this
+    @validate_call
+    def double(x: int, *, _validate_call: bool = True) -> int:
+        return x * 2
+
+    with caplog.at_level(logging.DEBUG):
+        assert double("4", _validate_call=False) == "44"
+
+    assert "x='4', _validate_call=False" in caplog.text
+
+
+def test_the_validation_switch_is_not_in_the_failure_record(caplog) -> None:
+    @log_this
+    def fail(x: int, _validate_call=True) -> None:
+        raise ValueError("boom")
+
+    with caplog.at_level(logging.ERROR), pytest.raises(ValueError):
+        fail(1)
+
+    assert "fail(x=1) raised" in caplog.text
+
+
+def test_the_validation_switch_is_not_logged_for_async(caplog) -> None:
+    @log_this
+    async def double(x: int, _validate_call: bool = True) -> int:
+        return x * 2
+
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(double(1))
+
+    assert "double(x=1)" in caplog.text
+    assert "_validate_call" not in caplog.text
+
+
+def test_a_parameter_of_that_name_with_another_type_is_logged(caplog) -> None:
+    @log_this
+    def show(_validate_call: str) -> None:
+        pass
+
+    with caplog.at_level(logging.DEBUG):
+        show("data")
+
+    assert "_validate_call='data'" in caplog.text

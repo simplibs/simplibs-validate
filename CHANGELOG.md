@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.3.1] - 2026-12-27
+
+### 🐛 Fixed
+
+* `log_this` no longer writes the reserved `_validate_call` switch into its records while it is True. A call with
+  `_validate_call=False` still shows it. A parameter of that name with another annotation than `bool` is logged as before.
+* `validate_call` and `validate_dataclass` refuse `ExceptionGroup`, `BaseExceptionGroup` and classes derived from them as
+  `exception=` when the decorator is applied (`DECORATOR_INVALID_EXCEPTION_ERROR`). They used to be accepted, and the first
+  failed validation ended in an unrelated `TypeError`.
+
+---
+
 ## [1.3.0] - 2026-12-27
 
 ### ✨ Added
