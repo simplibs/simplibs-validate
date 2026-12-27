@@ -7,6 +7,7 @@ from ._helpers import (
     verify_decorator_options,
     verify_exception_option,
 )
+from ._helpers import read_validate_call_settings
 
 
 _DESIGN_NOTES = """
@@ -26,6 +27,7 @@ and return value validation of synchronous and asynchronous functions.
 | `verify_decorator_options` | Function  | Re-exported for `validate_dataclass`: checks `check` and `overrides`.                |
 | `validate_value`           | Function  | Re-exported for `validate_dataclass`: applies `exception=` to a failed validation.  |
 | `verify_exception_option`  | Function  | Re-exported for `validate_dataclass`: checks `exception=`.                          |
+| `read_validate_call_settings` | Function | Re-exported for `get_call_decorator_settings`. |
 | `unwrap_validate_call`     | Function  | Re-exported for `unwrap_call_decorators`.                                           |
 | `_constants`               | Folder    | Constants shared by the helpers (the bypass parameter name); not exported.           |
 | `_helpers`                 | Folder    | Signature, annotation and rule helpers of the decorator; not exported.               |

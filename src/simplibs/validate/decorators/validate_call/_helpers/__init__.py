@@ -14,6 +14,7 @@ from .validate_value import validate_value
 from .verify_decorator_options import verify_decorator_options
 from .verify_exception_option import verify_exception_option
 from .verify_flag_options import verify_flag_options
+from .read_validate_call_settings import read_validate_call_settings
 
 
 _DESIGN_NOTES = """
@@ -39,6 +40,7 @@ well as selective unwrapping utilities for pipeline normalization.
 | `resolve_parameter_annotation` | Function | Turns a variadic `*args: X` / `**kwargs: X` annotation into `tuple[X, ...]` / `dict[str, X]`, and `InitVar[T]` into `T`. |
 | `resolve_signature` | Function | Returns the signature with string annotations evaluated (only those that needed it). |
 | `should_validate`         | Function | Evaluates at call time whether validation checks should run for a given call.   |
+| `read_validate_call_settings` | Function | Returns the options of the outermost `@validate_call` layer.|
 | `unwrap_validate_call`    | Function | Recursively strips existing `@validate_call` wrapper layers from a target function.|
 | `validate_value` | Function | Validates one value and adds the `exception=` classes to a failure — shared with `validate_dataclass`. |
 | `verify_exception_option` | Function | Requires `exception=` to be None, an exception class or a tuple of them — shared with `validate_dataclass`. |

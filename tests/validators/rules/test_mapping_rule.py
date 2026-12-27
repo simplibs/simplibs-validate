@@ -1,3 +1,4 @@
+import pytest
 from typing import Any
 from simplibs.sentinels import UNSET
 from simplibs.rules.testing import assert_rule_contract
@@ -98,3 +99,13 @@ def test_mapping_rule_constraints_work_on_a_read_only_mapping(subtests: Any) -> 
         deep_check=True,
         verbose=False,
     )
+
+
+@pytest.mark.parametrize("has_keys", ["ab", b"ab", 5])
+def test_has_keys_must_be_a_collection_of_keys(has_keys) -> None:
+    with pytest.raises(TypeError):
+        mapping_rule(has_keys=has_keys)
+
+
+def test_has_keys_accepts_any_collection() -> None:
+    assert mapping_rule(has_keys={"a": 1}.keys()).validate({"a": 2}, return_bool=True) is True

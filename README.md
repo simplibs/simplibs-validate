@@ -214,7 +214,8 @@ constraints, build the rule once and reuse it instead of calling `validate_*` in
 ## 🎀 `decorators/` — Validation Built Into the Definition
 
 Decorators that make a function or a dataclass validate itself from its own annotations, and one that logs a call
-without imposing any logging configuration. `unwrap_call_decorators` takes `validate_call` and `log_this` off again.
+without imposing any logging configuration. `unwrap_call_decorators` takes `validate_call` and `log_this` off again, and
+`get_call_decorator_settings` reads their options first, so that they are not lost.
 
 | Decorator            | Description / Parameters                                                                                                                                                                                                                              |
 |----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -225,6 +226,7 @@ without imposing any logging configuration. `unwrap_call_decorators` takes `vali
 | Function                 | Description / Parameters                                                                                                   |
 |--------------------------|----------------------------------------------------------------------------------------------------------------------------|
 | `unwrap_call_decorators` | Returns a callable without its `validate_call` and `log_this` layers; a bound method stays bound (`func`).                 |
+| `get_call_decorator_settings` | Returns the options of the `validate_call` and `log_this` layers as `CallDecoratorSettings` (`func`).                      |
 
 `exception=MyLibraryError` on `validate_call` or `validate_dataclass` makes every failed validation catchable also as your
 own class.

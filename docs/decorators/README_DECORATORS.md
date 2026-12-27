@@ -5,7 +5,7 @@ type annotations, and `log_this` logs a call without imposing any logging config
 `log_this` observes and records, it never checks or enforces anything.
 
 ```python
-from simplibs.validate import log_this, validate_call, validate_dataclass, unwrap_call_decorators
+from simplibs.validate import log_this, validate_call, validate_dataclass, unwrap_call_decorators, get_call_decorator_settings
 ```
 
 ## A note on the options being validated
@@ -24,6 +24,7 @@ never runs. The errors are listed at the end of this page.
 * [Marking errors with `exception`](#marking-errors-with-exception)
 * [`log_this`](#log_this)
 * [`unwrap_call_decorators`](#unwrap_call_decorators)
+* [`get_call_decorator_settings`](#get_call_decorator_settings)
 * [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-decorators--validation-built-into-the-definition)
@@ -265,7 +266,7 @@ def process_order(order_id: int) -> dict: ...
 the function's qualified name and its call arguments. After the function completes
 successfully, a second record shows the elapsed time and (unless disabled) the return
 value. If the function raises, that's logged too — at `ERROR` level, with a full
-traceback — immediately before the same exception is re-raised completely unchanged;
+traceback (without messages when `exclude` is set, see below) — immediately before the same exception is re-raised completely unchanged;
 `log_this` never swallows or replaces an exception, it only observes it on its way
 past.
 
@@ -299,7 +300,10 @@ only when the call actually raises, and describes the arguments as they are at t
 
 **What you can adjust.** `exclude` (a tuple or list of names) masks named parameters (replacing their value with
 `***` in the logged call signature) — the one setting genuinely worth knowing about
-for anything touching secrets or credentials; a masked value is never even rendered. It reaches into `**kwargs` as well:
+for anything touching secrets or credentials; a masked value is never even rendered. Because an exception message often quotes
+the value, a non-empty `exclude` also changes the failure record: it holds the places in the code and the exception classes, but no
+message and no `exc_info`. The exception itself reaches the caller unchanged, so code that logs it on its own logs its message too.
+The return value is not covered by `exclude`, use `log_result=False` for a sensitive one. It reaches into `**kwargs` as well:
 `login(password="x")` on `def login(**credentials)` is logged as `credentials={'password': ***}`, on a copy, so the caller's dict is never
 touched. Only the top level of `**kwargs` is searched; a secret nested deeper needs `log_result=False` or a masked parameter. For a function
 without `**kwargs` a name that is not a parameter is an error when the decorator is applied (a misspelled name would mask nothing), and a
@@ -337,11 +341,41 @@ raw = unwrap_call_decorators(add)   # the plain `add`
 * A decorator of your own is kept, and it is a boundary: the layers below it stay.
 * A bound method (also a `classmethod` reached through its class) stays bound, and an `async` function stays `async`.
 * When there is nothing to remove, you get back the very object you passed in.
-* The **settings** of the removed layers (`check`, `overrides`, `level`, `exclude`, `logger`, ...) are dropped with them.
+* The **settings** of the removed layers (`check`, `overrides`, `level`, `exclude`, `logger`, ...) are dropped with them. To keep them, read them first with
+  [`get_call_decorator_settings`](#get_call_decorator_settings).
 * `validate_dataclass` is not affected.
 
 **The decorators on their own remove less.** `validate_call` and `log_this` replace only their own layers, and only the outermost ones,
 so `validate_call(f)`, where `f` carries `@log_this` above `@validate_call`, validates twice.
+
+---
+
+### `get_call_decorator_settings`
+
+Returns the options of the `validate_call` and `log_this` layers of a function or method, so that code which replaces those layers
+can keep what the user asked for.
+
+```python
+@log_this(exclude=("password",))
+@validate_call(overrides={"age": lambda v: v >= 18})
+def register(age: int, password: str) -> None: ...
+
+settings = get_call_decorator_settings(register)   # read first
+raw = unwrap_call_decorators(register)             # then unwrap
+
+if settings.validate_call is not None:
+    raw = validate_call(raw, **settings.validate_call)
+if settings.log_this is not None:
+    raw = log_this(raw, **settings.log_this)
+```
+
+* The result is a `CallDecoratorSettings` with the fields `validate_call` and `log_this`. A field is `None` when there is no such
+  layer, otherwise a dict of all keyword options of that decorator.
+* It reads exactly the layers that `unwrap_call_decorators` removes; a decorator of your own is a boundary for both.
+* With several layers of one kind, the outermost one wins.
+* The order of the two decorators is not reported: the code that rebuilds them chooses it.
+* `check`, `overrides` and `exclude` name parameters of the original function. If you split the parameters among several functions,
+  split these settings too.
 
 ---
 
@@ -363,6 +397,10 @@ so `validate_call(f)`, where `f` carries `@log_this` above `@validate_call`, val
 | `DECORATOR_OVERRIDE_EXCLUDED_ERROR` | `ParamError` | `ValueError` | An override belongs to a parameter that `check` leaves out (both decorators) |
 | `LOG_THIS_INVALID_EXCLUDE_ERROR` | `ParamError` | `TypeError` | `exclude` is not a tuple, list, set or frozenset of strings |
 | `LOG_THIS_UNKNOWN_EXCLUDE_NAME_ERROR` | `ParamError` | `ValueError` | `exclude` names a parameter that does not exist (a function without `**kwargs`) |
+| `LOG_THIS_NOT_CALLABLE_ERROR` | `ParamError` | `TypeError` | `log_this` is applied to something that is not callable |
+| `LOG_THIS_INVALID_LEVEL_ERROR` | `ParamError` | `TypeError` | `level` is not an `int` |
+| `LOG_THIS_INVALID_FLAG_ERROR` | `ParamError` | `TypeError` | `log_result` or `log_exceptions` is not a real `bool` |
+| `LOG_THIS_INVALID_LOGGER_ERROR` | `ParamError` | `TypeError` | `logger` lacks `isEnabledFor`, `log` or `error` |
 | `LOG_THIS_INVALID_MAX_ITEMS_ERROR` | `ParamError` | `ValueError` | `max_items` is neither `None` nor a positive `int` |
 
 Every one of them also carries the marker `SimplibsValidateError`.

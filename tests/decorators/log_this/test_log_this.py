@@ -1,3 +1,5 @@
+import asyncio
+from simplibs.validate import log_this, validate_call
 import inspect
 import logging
 from typing import Any
@@ -640,3 +642,27 @@ def test_log_this_dict_argument_is_logged_in_insertion_order(caplog) -> None:
         show({"z": 1, "a": 2, "m": 3})
 
     assert "{'z': 1, 'a': 2, 'm': 3}" in caplog.text
+
+
+@pytest.mark.parametrize("is_async", [False, True])
+def test_a_masked_value_is_not_in_the_failure_record(caplog, is_async: bool) -> None:
+    def check(password: int) -> None:
+        raise ValueError(f"bad password {password}")
+
+    async def acheck(password: int) -> None:
+        check(password)
+
+    caplog.set_level(10)
+    func = log_this(validate_call(acheck if is_async else check), exclude=("password",))
+    for value in ("TOPSECRET", 123456789):
+        with pytest.raises(Exception):
+            asyncio.run(func(value)) if is_async else func(value)
+    assert "TOPSECRET" not in caplog.text
+    assert "123456789" not in caplog.text
+    assert "exception messages hidden" in caplog.text
+    assert "ValueError" in caplog.text
+
+
+def test_not_callable() -> None:
+    with pytest.raises(ParamError):
+        log_this(42)

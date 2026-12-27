@@ -1,4 +1,6 @@
 from .decorators import (
+    CallDecoratorSettings,
+    get_call_decorator_settings,
     log_this,
     unwrap_call_decorators,
     validate_call,
@@ -39,6 +41,8 @@ __all__ = [
     "validate_call",
     "validate_dataclass",
     "unwrap_call_decorators",
+    "get_call_decorator_settings",
+    "CallDecoratorSettings",
     # tools — reusable validated types and per-parameter rule overrides
     "override_rules",
     "validated_type",
@@ -78,7 +82,7 @@ reusable validated types.
 | :----------------------------- | :---------- | :------------------------------------------------------------------------- |
 | `validate`                     | Function    | Validates a value against a rule or callable; returns it, a bool, or raises.|
 | `raise_invalid`                | Function    | Unconditionally raises the validation error belonging to a rule.           |
-| `decorators`                   | Folder      | `validate_call`, `validate_dataclass`, `log_this`, `unwrap_call_decorators`. |
+| `decorators`                   | Folder      | `validate_call`, `validate_dataclass`, `log_this`, unwrapping and reading of their layers. |
 | `tools`                        | Folder      | `override_rules` and `validated_type`.                                     |
 | `validators`                   | Folder      | Type-specific validation functions and the rule factories behind them.     |
 | `exceptions`                   | Folder      | `SimplibsValidateError`, the origin marker of every error card.            |

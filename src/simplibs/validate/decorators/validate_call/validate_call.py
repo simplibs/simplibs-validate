@@ -173,6 +173,18 @@ def validate_call(
     #    a typo would make the decorator silently validate nothing
     verify_decorator_options("validate_call", raw_func, signature, check=check, overrides=overrides)
 
+    # 6.1 Snapshot the collections: the rules may be built later (section 11), and the
+    #     remembered settings must be the ones that are really applied
+    check = None if check is None else tuple(check)
+    overrides = None if overrides is None else dict(overrides)
+    settings = {
+        "check": check,
+        "overrides": overrides,
+        "check_return": check_return,
+        "materialize_iterators": materialize_iterators,
+        "exception": exception,
+    }
+
     # 7. Rules need real annotation objects. They are built once — at decoration
     #    time when every annotation can be resolved, otherwise on the first call
     #    (a name used in an annotation may not exist yet while the module loads)
@@ -235,6 +247,7 @@ def validate_call(
         # 8.7 Mark wrapper for future unwrap inspection — the marker points at the
         #     wrapper itself, so a copy made by a foreign `functools.wraps` is recognizable
         async_wrapper._is_validate_call_wrapper = async_wrapper  # type: ignore[attr-defined]
+        async_wrapper._validate_call_settings = settings  # type: ignore[attr-defined]
         return async_wrapper
 
     # 9. Plain synchronous wrapper
@@ -280,6 +293,7 @@ def validate_call(
 
     # 9.7 Mark wrapper for future unwrap inspection (see 8.7)
     sync_wrapper._is_validate_call_wrapper = sync_wrapper  # type: ignore[attr-defined]
+    sync_wrapper._validate_call_settings = settings  # type: ignore[attr-defined]
     return sync_wrapper
 
 
@@ -494,6 +508,14 @@ The price: one `overrides` dict can no longer be shared by functions that do not
 its names; `override_rules(...)` per function is the way. Everything is checked before a
 single rule is built, from the plain signature, so none of it depends on annotation
 resolution (section 11).
+
+---
+
+## The Settings Stay Readable
+Each wrapper carries `_validate_call_settings`, the options it was built with. Code that
+removes the layer and builds its own reads them first through `get_call_decorator_settings`,
+so `check`, `overrides` and the rest are not lost. `check` and `overrides` are copied when
+the decorator is applied; changing the passed collections later has no effect.
 
 ---
 

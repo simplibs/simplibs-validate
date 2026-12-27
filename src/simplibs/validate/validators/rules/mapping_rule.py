@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Iterable
 from typing import Any
 from simplibs.sentinels import UNSET, UnsetType
 from simplibs.rules import (
@@ -9,6 +9,8 @@ from simplibs.rules import (
     has_key as _has_key,
     has_keys as _has_keys,
 )
+# Inners
+from ._validations import raise_invalid_has_keys
 
 
 def mapping_rule(
@@ -56,6 +58,8 @@ def mapping_rule(
 
     # 4. Multi-key membership
     if has_keys is not None:
+        if isinstance(has_keys, (str, bytes, bytearray)) or not isinstance(has_keys, Iterable):
+            raise_invalid_has_keys(has_keys)
         parts.append(_has_keys(*has_keys))
 
     # 5. Collapse to a single Rule

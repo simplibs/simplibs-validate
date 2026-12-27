@@ -13,6 +13,7 @@ EXPECTED: set[str] = {
     "validate", "raise_invalid",
     # decorators — validation and logging of calls and dataclasses
     "log_this", "validate_call", "validate_dataclass", "unwrap_call_decorators",
+    "get_call_decorator_settings", "CallDecoratorSettings",
     # tools — reusable validated types and per-parameter rule overrides
     "override_rules", "validated_type",
     # validators — rule factories
@@ -29,8 +30,8 @@ EXPECTED: set[str] = {
 SUBPACKAGES: set[str] = {"decorators", "exceptions", "testing", "tools", "validators"}
 
 # Fill in to check that the names are of the right kind (callable, class).
-CALLABLES: tuple[str, ...] = tuple(sorted(EXPECTED - {"SimplibsValidateError"}))
-CLASSES: tuple[str, ...] = ("SimplibsValidateError",)
+CALLABLES: tuple[str, ...] = tuple(sorted(EXPECTED - {"CallDecoratorSettings", "SimplibsValidateError"}))
+CLASSES: tuple[str, ...] = ("CallDecoratorSettings", "SimplibsValidateError")
 
 # The sub-packages that have an `__all__` of their own, written out by hand.
 DOMAINS: dict[str, set[str]] = {
@@ -41,6 +42,7 @@ DOMAINS: dict[str, set[str]] = {
 ORIGINS: dict[str, str] = {
     "log_this": "decorators", "validate_call": "decorators", "validate_dataclass": "decorators",
     "unwrap_call_decorators": "decorators",
+    "get_call_decorator_settings": "decorators", "CallDecoratorSettings": "decorators",
     "override_rules": "tools", "validated_type": "tools",
     "boolean_rule": "validators", "container_rule": "validators", "float_rule": "validators",
     "integer_rule": "validators", "mapping_rule": "validators", "number_rule": "validators",

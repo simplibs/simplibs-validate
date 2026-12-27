@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.3.0] - 2026-12-27
+
+### ✨ Added
+
+* `get_call_decorator_settings(func)`, exported from the root: returns the options of the `@validate_call` and `@log_this`
+  layers of a callable. A library that replaces these layers reads them before `unwrap_call_decorators()`, so that
+  `check`, `overrides`, `exception`, `exclude`, `logger` and the other options are no longer lost.
+* `CallDecoratorSettings`, the type of its result.
+
+### 🔒 Security
+
+* `log_this(exclude=...)` no longer writes a masked value into the log when the call fails. The failure record used to
+  hold the full traceback, and an exception message (for example of a validation error) could quote the value. With a
+  non-empty `exclude` it now holds only the places in the code and the exception classes, without `exc_info`.
+
+### 🐛 Fixed
+
+* `log_this` checks `level`, `log_result`, `log_exceptions`, `logger` and the decorated object when it is applied.
+  A text such as `log_result="no"` used to count as True. New errors: `LOG_THIS_NOT_CALLABLE_ERROR`,
+  `LOG_THIS_INVALID_LEVEL_ERROR`, `LOG_THIS_INVALID_FLAG_ERROR`, `LOG_THIS_INVALID_LOGGER_ERROR`.
+* `mapping_rule` / `validate_mapping` refuse a text as `has_keys` (`"ab"` was read as the keys `a` and `b`). New error
+  `MAPPING_RULE_INVALID_HAS_KEYS_ERROR`.
+* `validate_dataclass` copies `check` and `overrides`, so a later change of them cannot remove a check.
+
+### 🔄 Changed
+
+* `check` and `overrides` of `validate_call` are copied when the decorator is applied. Changing the passed collections
+  afterwards has no effect, also for a function whose rules are built on the first call.
+
+---
+
 ## [1.2.1] - 2026-12-26
 
 ### 🔄 Changed

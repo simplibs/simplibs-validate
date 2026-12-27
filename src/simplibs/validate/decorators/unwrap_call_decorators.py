@@ -17,7 +17,8 @@ def unwrap_call_decorators(
       `functools.wraps`, and it is a boundary: the layers below it stay.
     * A bound method stays bound, an `async` function stays `async`.
     * The settings of a removed layer (`check`, `overrides`, `level`, `exclude`,
-      `logger`, ...) are dropped with it.
+      `logger`, ...) are dropped with it; read them first with
+      `get_call_decorator_settings` if they have to be kept.
     * `validate_dataclass` is not affected: it decorates a class, not a call.
 
     Args:
@@ -72,5 +73,5 @@ both kinds calls this function first.
 
 ## 4. Settings Are Not Carried Over
 The result is the callable without the layers, so their options are gone. A caller
-that has to respect them needs something else than unwrapping.
+that has to respect them reads them first with `get_call_decorator_settings`.
 """

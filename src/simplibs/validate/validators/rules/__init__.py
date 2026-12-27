@@ -23,6 +23,7 @@ Layer-3 composition factories that construct and return reusable `Rule` instance
 | `container_rule` | Function | Factory composing a `Rule` for containers, length, uniqueness, and items.|
 | `float_rule`     | Function | Factory composing a `Rule` for float bounds, finiteness, and tolerance.  |
 | `integer_rule`   | Function | Factory composing a `Rule` for integer bounds, range, and divisibility.  |
+| `_validations` | Folder | Error raisers of the factories; not exported. |
 | `mapping_rule`   | Function | Factory composing a `Rule` for mapping values, entries length, and keys. |
 | `number_rule`    | Function | Factory composing a `Rule` for generic numeric values (int, float, etc.).|
 | `string_rule`    | Function | Factory composing a `Rule` for string bounds, regex, and blankness.     |

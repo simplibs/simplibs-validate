@@ -18,7 +18,7 @@ validate_mapping({"id": 1, "name": "x"}, has_keys=("id", "name"))
 | `max_length` | `int \| None`              | `None`  | Maximum allowed number of entries. Conflicts with `length` (raises `ParamError`).        |
 | `length`     | `int \| None`              | `None`  | Exact required number of entries. Conflicts with `min_length`/`max_length`.  |
 | `has_key`    | `Any \| UnsetType`         | `UNSET` | If given, the value must contain this single key.                            |
-| `has_keys`   | `tuple[Any, ...] \| None`  | `None`  | If given, the value must contain all of these keys.                          |
+| `has_keys`   | `tuple[Any, ...] \| None`  | `None`  | If given, the value must contain all of these keys. A text is refused.                           |
 | `value_name` | `str \| None`              | `None`  | Name reported in diagnostics on failure.                                     |
 | `context`    | `str \| None`              | `None`  | Extra free-text context reported on failure.                                 |
 | `return_bool`| `bool`                     | `False` | If `True`, returns `False` on failure instead of raising.                    |
@@ -69,7 +69,8 @@ still refused.
 
 ## Errors
 
-`validate_mapping` defines no error of its own. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
+The only error of its own is `MAPPING_RULE_INVALID_HAS_KEYS_ERROR` (`ParamError`, `TypeError`, `SimplibsValidateError`), raised when
+`has_keys` is a text or not a collection. A value that fails a constraint raises the `ValidationError` of the rule it composes (with
 `return_bool=True` it returns `False` instead), and a contradictory setting, for example `length` together with `min_length`, raises the
 `ParamError` of `simplibs-rules`.
 

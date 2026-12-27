@@ -1,5 +1,9 @@
 import logging
+import sys
 import time
+
+# Inners
+from .format_traceback_without_messages import format_traceback_without_messages
 
 
 def log_exception(
@@ -8,6 +12,7 @@ def log_exception(
     func_name: str,
     call_repr: str,
     started: float,
+    hide_messages: bool = False,
 ) -> None:
     """Log a function call's failure, if enabled. Never suppresses the exception.
 
@@ -24,6 +29,8 @@ def log_exception(
         call_repr: The pre-formatted "name=value, ..." call signature.
         started: The time.perf_counter() value captured right before the
             call began — used to compute elapsed time up to the failure.
+        hide_messages: If True, the record holds the traceback without any
+            exception message, and no exc_info.
     """
 
     # 1. Exception logging was opted out of
@@ -32,6 +39,13 @@ def log_exception(
 
     # 2. The record, with the traceback of the exception being handled
     elapsed = time.perf_counter() - started
+    error = sys.exception()
+    if hide_messages and error is not None:
+        logger.error(
+            "%s(%s) raised after %.4fs (exception messages hidden because of exclude=)\n%s",
+            func_name, call_repr, elapsed, format_traceback_without_messages(error),
+        )
+        return
     logger.error(
         "%s(%s) raised after %.4fs",
         func_name, call_repr, elapsed,
@@ -51,7 +65,10 @@ swallows anything itself; see log_this.py's own design notes, section 4.
 
 ---
 
-## 1. `exc_info=True`, Not Manual Traceback Formatting
+## 1. `exc_info=True`, Except When Messages Must Be Hidden
+
+With `hide_messages` the record is built by format_traceback_without_messages and carries
+no exc_info, because any handler would render the messages from it.
 
 Relies entirely on Python's own logging machinery to capture and format
 the currently-handled exception's traceback — consistent with this

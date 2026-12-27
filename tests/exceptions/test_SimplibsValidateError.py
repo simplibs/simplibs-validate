@@ -1,3 +1,4 @@
+from simplibs.validate import mapping_rule
 from typing import Any
 import re
 from dataclasses import dataclass
@@ -80,6 +81,11 @@ TRIGGERS = [
     pytest.param(lambda: log_this(_plain, exclude="name"), TypeError, id="log_this-exclude-shape"),
     pytest.param(lambda: log_this(_plain, exclude=("nmae",)), ValueError, id="log_this-unknown-exclude-name"),
     pytest.param(lambda: log_this(_plain, max_items=0), ValueError, id="log_this-max-items"),
+    pytest.param(lambda: log_this(_plain, level="INFO"), TypeError, id="log_this-level"),
+    pytest.param(lambda: log_this(_plain, log_result="no"), TypeError, id="log_this-flag"),
+    pytest.param(lambda: log_this(_plain, logger="root"), TypeError, id="log_this-logger"),
+    pytest.param(lambda: log_this(42), TypeError, id="log_this-not-callable"),
+    pytest.param(lambda: mapping_rule(has_keys="ab"), TypeError, id="mapping_rule-has-keys"),
     pytest.param(lambda: override_rules(age=123), ValueError, id="override_rules-invalid"),
     pytest.param(lambda: validated_type(int), ValueError, id="validated_type-missing-rule"),
     pytest.param(lambda: validated_type(int, 123), ValueError, id="validated_type-rule-invalid"),

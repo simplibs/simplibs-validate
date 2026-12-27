@@ -378,3 +378,17 @@ def test_validate_dataclass_exception_is_checked_when_applied() -> None:
         validate_dataclass(exception=())
 
     assert info.value.error_name == "DECORATOR_INVALID_EXCEPTION_ERROR"
+
+
+def test_later_changes_of_overrides_have_no_effect() -> None:
+    overrides = {"data": lambda value: value > 0}
+
+    @validate_dataclass(overrides=overrides)
+    @dataclass
+    class Sample:
+        data: "_DefinedLater"
+
+    overrides.clear()
+    globals()["_DefinedLater"] = int
+    with pytest.raises(ValueError):
+        Sample(-5)

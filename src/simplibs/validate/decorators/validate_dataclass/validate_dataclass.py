@@ -146,6 +146,10 @@ def validate_dataclass(
     #    (a field may be annotated with the class itself or with a later class)
     signature = inspect.signature(original_init)
     verify_decorator_options("validate_dataclass", original_init, signature, check=check, overrides=overrides)
+    # Copied, because the rules may be built later (first instance)
+    check = None if check is None else tuple(check)
+    overrides = None if overrides is None else dict(overrides)
+
     factory_fields = find_factory_defaults(cls)
     get_compiled = lazy_signature_state(
         original_init,

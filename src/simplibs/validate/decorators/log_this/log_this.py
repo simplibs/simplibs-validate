@@ -9,7 +9,9 @@ from typing import (
     overload,
 )
 # Inners
+from ._validations import raise_not_loggable
 from ._helpers import (
+    verify_log_options,
     build_repr_func,
     format_bound_arguments,
     get_context_info,
@@ -84,7 +86,9 @@ def log_this(
             DEBUG — a successful call is a debugging detail, not an
             application event, unless the caller says otherwise.
         exclude: A tuple (or list) of names masked (as "***") in the logged call
-            signature — for secrets that must never reach a log file. A name
+            signature — for secrets that must never reach a log file. With a
+            non-empty `exclude` the failure record names the exception classes
+            and places only, never their messages. A name
             matches a parameter, and also a key inside the dict a `**kwargs`
             parameter collected (`login(password=...)` is masked as
             `credentials={'password': ***}`). For a function without `**kwargs`
@@ -107,11 +111,15 @@ def log_this(
         The wrapped function, logging on every call.
 
     Raises:
-        ParamError: If `max_items` is neither `None` nor a positive integer, if
+        ParamError: If `func` is not callable, `level` is not an int, a flag is
+            not a bool, `logger` is not a logger, if `max_items` is neither `None` nor a positive integer, if
             `exclude` is not a collection of names, or if it names something that
             is not a parameter of a function without `**kwargs` (all raised when
             the decorator is applied, not on first call).
     """
+
+    # 0. Reject unusable options, also before `func` is known
+    verify_log_options(level=level, log_result=log_result, log_exceptions=log_exceptions, logger=logger)
 
     # 1. Support both @log_this and @log_this(...) syntax forms
     if func is None:
@@ -125,6 +133,10 @@ def log_this(
             logger=logger,
         )
 
+    # 1.1 Only a callable can be wrapped
+    if not callable(func):
+        raise_not_loggable(func)
+
     # 2. Peel off existing @log_this wrappers to prevent double logging
     raw_func = unwrap_log_this(func)
 
@@ -135,6 +147,16 @@ def log_this(
     active_logger = logger or logging.getLogger(context_info["module"] or "unknown")
     func_name = context_info["name"]
     repr_func = build_repr_func(max_items)
+
+    # 3.1 The options of this layer, readable through get_call_decorator_settings
+    settings = {
+        "level": level,
+        "exclude": tuple(exclude),
+        "log_result": log_result,
+        "max_items": max_items,
+        "log_exceptions": log_exceptions,
+        "logger": logger,
+    }
 
     # 4. Shared by both wrappers: render the call signature of one concrete call
     def render_call(
@@ -188,7 +210,7 @@ def log_this(
             except Exception:
                 if call_repr is None:
                     call_repr = render_call_safely(args, kwargs)
-                log_exception(active_logger, log_exceptions, func_name, call_repr, started)
+                log_exception(active_logger, log_exceptions, func_name, call_repr, started, bool(masked))
                 raise
 
             # 6.4 Log successful execution result
@@ -203,6 +225,7 @@ def log_this(
         # 6.6 Mark wrapper for future unwrap inspection — the marker points at the
         #     wrapper itself, so a copy made by a foreign `functools.wraps` is recognizable
         async_wrapper._is_log_this_wrapper = async_wrapper  # type: ignore[attr-defined]
+        async_wrapper._log_this_settings = settings  # type: ignore[attr-defined]
         return async_wrapper
 
     # 7. Plain synchronous wrapper
@@ -231,7 +254,7 @@ def log_this(
         except Exception:
             if call_repr is None:
                 call_repr = render_call_safely(args, kwargs)
-            log_exception(active_logger, log_exceptions, func_name, call_repr, started)
+            log_exception(active_logger, log_exceptions, func_name, call_repr, started, bool(masked))
             raise
 
         # 7.4 Log successful execution result
@@ -245,6 +268,7 @@ def log_this(
 
     # 7.6 Mark wrapper for future unwrap inspection (see 6.6)
     sync_wrapper._is_log_this_wrapper = sync_wrapper  # type: ignore[attr-defined]
+    sync_wrapper._log_this_settings = settings  # type: ignore[attr-defined]
     return sync_wrapper
 
 
